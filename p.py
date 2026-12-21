@@ -1,42 +1,37 @@
 s=open('index.html',encoding='utf-8').read()
 def rep(a,b,c=1):
     global s
-    assert s.count(a)==c,(a[:80],s.count(a)); s=s.replace(a,b)
-# --- sửa xung đột lớp CSS .sc (mũi tên danh sách) do thẻ điểm v39
-rep("\n.sc{--c:#1d6fe0;border-radius:18px;","\n.scd{--c:#1d6fe0;border-radius:18px;")
-rep(".sc i{display:block;",".scd i{display:block;")
-rep(".sc u{display:block;",".scd u{display:block;")
-rep("h('div',{class:'sc',style:'--c:'+col},","h('div',{class:'scd',style:'--c:'+col},")
-# --- Nhân bản đợt sang lớp khác (hộp thoại chọn lớp)
-rep("function examHead(E){",r"""function cloneExam(E,pre){
-  const sel=new Set(pre||[]),nameInp=h('input',{value:E.name+' (bản sao)'});let close;
-  const paint=(b,id)=>{const on=sel.has(id);b.style.background=on?'#1d6fe0':'';b.style.color=on?'#fff':''};
-  const chips=S.rooms.map(z=>{const b=h('button',{class:'ch',style:'min-width:auto;padding:7px 14px;margin:0 6px 6px 0',onclick:()=>{sel.has(z.id)?sel.delete(z.id):sel.add(z.id);paint(b,z.id)}},z.name);paint(b,z.id);return b});
-  close=modal(h('b',{},'Nhân bản đợt «'+E.name+'»'),h('div',{class:'muted',style:'margin:6px 0'},'Sao chép phiếu, số câu, điểm và đáp án sang đợt mới. Chọn lớp cho đợt mới (không chọn = tất cả lớp).'),
-    h('div',{style:'text-align:left'},chips.length?chips:h('div',{class:'muted'},'Chưa có lớp nào.')),h('label',{class:'f',style:'text-align:left;display:block;margin-top:6px'},'Tên đợt mới'),nameInp,
-    h('button',{class:'b p',style:'background:#1d6fe0;color:#fff',onclick:async()=>{const n=nameInp.value.trim();if(!n)return;const c=JSON.parse(JSON.stringify(E));c.id=uid();c.name=n;c.rooms=[...sel];S.exams.push(c);S.curExam=c.id;await saveS();close();go('exam',c.id)}},'Tạo bản sao'),h('button',{class:'b',onclick:()=>close()},'Hủy'))}
-function examHead(E){""")
-a=s.index("bs('Nhân bản đợt',async()=>{");b=s.index("go('exam',c.id)}}),",a)+len("go('exam',c.id)}}),")
-s=s[:a]+"bs('Nhân bản đợt sang lớp khác',()=>cloneExam(E,E.rooms||[])),"+s[b:]
-# --- trang chủ Quản lý: lọc theo lớp
-rep("let mg={v:'home',id:null};","let mg={v:'home',id:null},mgRoomF='';")
-rep("'+ Thêm lớp / phòng thi'),h('div',{class:'ph'},'2. Đợt kiểm tra'));\n  S.exams.forEach(e=>root.append(row(","""'+ Thêm lớp / phòng thi'),h('div',{class:'ph'},'2. Đợt kiểm tra'));
-  if(!S.rooms.find(z=>z.id===mgRoomF))mgRoomF='';
-  if(S.rooms.length)root.append(h('label',{class:'f'},'Xem theo lớp / phòng'),sel([['','Tất cả các đợt'],...S.rooms.map(z=>[z.id,z.name])],mgRoomF,v=>{mgRoomF=v;render()}));
-  const exs=S.exams.filter(e=>!mgRoomF||!(e.rooms&&e.rooms.length)||e.rooms.includes(mgRoomF));
-  if(mgRoomF)root.append(h('div',{class:'muted',style:'margin:2px 2px 6px'},`Lớp ${roomName(mgRoomF)}: ${exs.length} đợt (gồm các đợt áp dụng cho tất cả lớp).`));
-  exs.forEach(e=>root.append(row(""")
-rep("if(n){const e=newExam(n,ex().tpl);S.exams.push(e);S.curExam=e.id;await saveS();go('exam',e.id)}}},'+ Thêm đợt kiểm tra'),","if(n){const e=newExam(n,ex().tpl);if(mgRoomF)e.rooms=[mgRoomF];S.exams.push(e);S.curExam=e.id;await saveS();go('exam',e.id)}}},mgRoomF?'+ Thêm đợt cho lớp '+roomName(mgRoomF):'+ Thêm đợt kiểm tra'),")
-# --- màn của lớp: các đợt kiểm tra của lớp này
-rep("    h('div',{class:'ph'},'Danh sách học sinh · ',cnt),list,","""    h('div',{class:'ph'},'Các đợt kiểm tra của lớp này'),exl,
-    h('button',{class:'b p',onclick:async()=>{const n=await ask('Tên đợt kiểm tra mới cho lớp '+z.name,{input:'',ph:'vd: Kiểm tra giữa kỳ 1'});if(n){const e=newExam(n,ex().tpl);e.rooms=[z.id];S.exams.push(e);S.curExam=e.id;await saveS();go('exam',e.id)}}},'+ Thêm đợt cho lớp này'),
-    h('div',{class:'ph'},'Danh sách học sinh · ',cnt),list,""")
-rep("function vRoom(z){z.students=z.students||[];let pend=null;","""function vRoom(z){z.students=z.students||[];let pend=null;
-  const exl=h('div',{}),paintEx=async()=>{let all=[];try{all=await allBai()}catch(e){}
-    const mine=S.exams.filter(e=>!(e.rooms&&e.rooms.length)||e.rooms.includes(z.id));
-    exl.replaceChildren(...(mine.length?mine.map(e=>{const C=cfgOf(e),mx=OMR.maxTotalScore(C),rs=all.filter(r=>r.examId===e.id&&r.roomId===z.id);let sum=0,n=0;rs.forEach(r=>{const k=e.keys[r.made];if(k){sum+=RG(r.res,C,k).total;n++}});
-      return h('div',{class:'it',onclick:()=>go('exam',e.id)},h('div',{},h('div',{class:'n'},e.name),h('div',{class:'s'},`${rs.length} bài đã chấm`+(n?` · TB ${BAI.fmt(Math.round(sum/n*100)/100)}/${BAI.fmt(mx)}`:'')+` · ${Object.keys(e.keys).length} mã đề`+(e.rooms&&e.rooms.length?'':' · áp dụng tất cả lớp'))),
-        h('button',{class:'b sm',style:'margin:0 6px 0 auto;width:auto',onclick:ev=>{ev.stopPropagation();cloneExam(e,[z.id])}},'Nhân bản'),h('div',{class:'sc',style:'color:var(--mute)'},'›'))}):[h('div',{class:'muted'},'Lớp này chưa có đợt kiểm tra nào.')]))};""")
-rep("  fill();return r}\nasync function vManage(){","  fill();paintEx();return r}\nasync function vManage(){")
+    assert s.count(a)==c,(a[:90],s.count(a)); s=s.replace(a,b)
+# ---- bộ nhớ đệm SBD đã chấm: Map(SBD -> lớp)
+rep("let dirty=0,sync=null,seenC=null,listOrder=[];","let dirty=0,sync=null,seenC=null,seenLoading=false,listOrder=[];")
+rep("let seen;if(seenC&&seenC.id===E.id)seen=seenC.set;else{seen=new Set((await allBai()).filter(x=>x.examId===E.id).map(x=>x.sbd));seenC={id:E.id,set:seen}}","if(!(seenC&&seenC.id===E.id))await loadSeen(E);const seen=seenC.set")
+rep("const dup=!/\\?/.test(R.sbd)&&!!R.sbd&&seen.has(R.sbd);","const dup=!/\\?/.test(R.sbd)&&!!R.sbd&&seen.has(nk(R.sbd));")
+rep("await addBai({ts:Date.now(),name:f.name,","const newId=await addBai({ts:Date.now(),name:f.name,")
+rep("img:blob});if(R.sbd)seen.add(R.sbd);c.width=c.height=0;","img:blob});if(R.sbd)seen.set(nk(R.sbd),room);e.id=newId;c.width=c.height=0;")
+# ---- tên học sinh, cảnh báo SBD không có trong lớp
+rep("const k=E.keys[R.made],sc=RG(R,C,k),real=R.warnings.filter(w=>!/Không tìm thấy đáp án/.test(w));","const k=E.keys[R.made],sc=RG(R,C,k),real=R.warnings.filter(w=>!/Không tìm thấy đáp án/.test(w)),roster=stuMap(E,room),hasR=Object.keys(roster).length>0,stu=roster[nk(R.sbd||'')],notIn=hasR&&!stu&&!!R.sbd&&!/\\?/.test(R.sbd),nm=stu?stu.name:'';")
+rep("e.msg=`SBD ${R.sbd||'?'} · mã đề","e.msg=(nm?nm+' · ':'')+`SBD ${R.sbd||'?'} · mã đề")
+rep("if(dup){e.msg='⚠ TRÙNG SBD (đã chấm trước đó) · '+e.msg;e.cls='bad'}lastScan={ok:!dup&&!real.length&&!!k,big:(k?fmt(sc.total):'–'),note:'SBD '+(R.sbd||'?')+(dup?' · TRÙNG':real.length?' · cần soát':'')};",
+"if(dup){e.msg='⚠ TRÙNG SBD (đã chấm trước đó) · '+e.msg;e.cls='bad'}if(notIn){e.msg+=' · ⚠ SBD không có trong danh sách lớp';e.cls='bad'}lastScan={id:newId,ok:!dup&&!notIn&&!real.length&&!!k,big:(k?fmt(sc.total):'–'),name:nm,note:(nm?'':'SBD '+(R.sbd||'?'))+(nm?'SBD '+(R.sbd||'?'):'')+(dup?' · TRÙNG':notIn?' · KHÔNG CÓ TRONG LỚP':real.length?' · cần soát':'')};")
+# ---- hàm tiến độ
+rep("// ---- các màn hình\nfunction vCap(){","""async function loadSeen(E){let recs=[];try{recs=(await allBai()).filter(x=>x.examId===E.id)}catch(e){}seenC={id:E.id,set:new Map(recs.map(x=>[nk(x.sbd||''),x.roomId]))}}
+function progOf(E,rf){if(!(seenC&&seenC.id===E.id))return null;const roster=Object.values(stuMap(E,rf)),set=seenC.set;if(!roster.length)return{done:set.size,total:0,missing:[],extra:0};
+  let done=0;const missing=[],keys=new Set();roster.forEach(st=>{const k=nk(st.sbd);keys.add(k);set.has(k)?done++:missing.push(st)});let extra=0;set.forEach((room,k)=>{if((!rf||room===rf)&&k&&!/\\?/.test(k)&&!keys.has(k))extra++});return{done,total:roster.length,missing,extra}}
+// ---- các màn hình
+function vCap(){""")
+rep("function vCap(){let E=ex();const rf=S.curRoom,exs=S.exams.filter(e=>!rf||!(e.rooms&&e.rooms.length)||e.rooms.includes(rf));if(rf&&exs.length&&!exs.some(e=>e.id===E.id)){S.curExam=exs[0].id;E=ex()}",
+"""function vCap(){let E=ex();const rf=S.curRoom,exs=S.exams.filter(e=>!rf||!(e.rooms&&e.rooms.length)||e.rooms.includes(rf));if(rf&&exs.length&&!exs.some(e=>e.id===E.id)){S.curExam=exs[0].id;E=ex()}
+  if(!(seenC&&seenC.id===E.id)&&!seenLoading){seenLoading=true;const E0=E;loadSeen(E0).catch(()=>{seenC={id:E0.id,set:new Map()}}).finally(()=>{seenLoading=false;if(tab==='cap')render()})}
+  const pg=progOf(E,rf),pcard=pg?h('div',{class:'box'},h('b',{},pg.total?`Tiến độ ${rf?roomName(rf):'tất cả các lớp'}: ${pg.done} / ${pg.total} học sinh`:`Đã chấm ${pg.done} bài trong đợt này`),
+    pg.total?h('div',{style:'height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0'},h('div',{style:`height:100%;width:${Math.round(100*pg.done/pg.total)}%;background:var(--tc)`})):'',
+    pg.extra?h('div',{class:'muted'},`${pg.extra} bài có SBD không có trong danh sách lớp`):'',
+    pg.missing.length?h('details',{},h('summary',{style:'cursor:pointer;font-weight:800;color:var(--tc)'},`Còn thiếu ${pg.missing.length} học sinh, bấm để xem`),h('div',{style:'margin-top:6px;line-height:1.7'},...pg.missing.map(st=>h('div',{},h('b',{},st.sbd),' · '+(st.name||'(chưa có tên)'))))):(pg.total?h('div',{style:'color:#1f8a5b;font-weight:800'},'Đã chấm đủ cả lớp ✓'):'')):'';""")
+rep("    h('div',{class:'tb'},...[['fast','Chấm nhanh']","    pcard,\n    h('div',{class:'tb'},...[['fast','Chấm nhanh']")
+# ---- nút huỷ ở nhật ký chấm
+rep("log.map(e=>h('div',{class:'box '+e.cls},h('b',{},e.name),h('div',{},e.msg))))}","log.map(e=>h('div',{class:'box '+e.cls},h('b',{},e.name),h('div',{},e.msg),e.id&&!e.cancelled?h('button',{class:'b sm del',style:'width:auto;margin-top:6px',onclick:async()=>{await delBai(e.id);e.cancelled=true;e.msg='Đã huỷ bài này (không lưu).';e.cls='';render()}},'Huỷ bài này'):'')))}")
+# ---- camera: tên, nút huỷ, tiến độ
+rep("if(lastScan){const p=h('div',{style:'position:absolute;left:50%;top:35%;transform:translate(-50%,-50%);color:#fff;border-radius:16px;padding:14px 28px;text-align:center;font-size:22px;background:'+(lastScan.ok?'#1f8a5bee':'#b3263eee')},h('div',{style:'font-size:56px;font-weight:700'},lastScan.big),lastScan.note);root.append(p);setTimeout(()=>p.remove(),1800)}done++;st.textContent=`Đã chấm ${done} bài. ${log[0]?log[0].msg:''} — đưa phiếu tiếp theo vào khung`",
+"""if(lastScan){const L0=lastScan,p=h('div',{style:'position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);color:#fff;border-radius:16px;padding:14px 22px;text-align:center;font-size:20px;min-width:240px;max-width:90%;background:'+(L0.ok?'#1f8a5bee':'#b3263eee')},L0.name?h('div',{style:'font-size:24px;font-weight:800'},L0.name):'',h('div',{style:'font-size:52px;font-weight:700;line-height:1.1'},L0.big),h('div',{},L0.note),
+    L0.id?h('button',{style:'margin-top:10px;background:#fff3;color:#fff;border:1.5px solid #fff9;border-radius:10px;padding:8px 16px;font:inherit;font-size:15px;font-weight:700',onclick:async()=>{await delBai(L0.id);p.remove();done=Math.max(0,done-1);const le=log.find(x=>x.id===L0.id);if(le){le.cancelled=true;le.msg='Đã huỷ bài này (không lưu).';le.cls=''}st.textContent='Đã huỷ bài vừa chấm. Đưa phiếu vào khung để chấm lại'}},'Huỷ bài vừa chấm'):'');root.append(p);setTimeout(()=>p.remove(),4000)}done++;const gp=progOf(ex(),S.curRoom);st.textContent=`Đã chấm ${done} bài.`+(gp&&gp.total?` Lớp: ${gp.done}/${gp.total}.`:'')+` ${log[0]?log[0].msg:''} — đưa phiếu tiếp theo vào khung`""")
 open('index.html','w',encoding='utf-8').write(s)
-w=open('sw.js').read().replace('2026-12-19o','2026-12-19p');open('sw.js','w').write(w)
+w=open('sw.js').read().replace('2026-12-19t','2026-12-19u');open('sw.js','w').write(w)
