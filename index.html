@@ -721,7 +721,24 @@ button:disabled{opacity:.38;pointer-events:none}
       const maxSide = opts.maxSide === undefined ? (globalThis.OMR_MAXSIDE || 1800) : opts.maxSide, L0 = Math.max(bgr0.rows, bgr0.cols);
       let bgr = bgr0, small = null;
       if (maxSide && L0 > maxSide) { const k = maxSide / L0; small = new cv.Mat(); cv.resize(bgr0, small, new cv.Size(0, 0), k, k, cv.INTER_AREA); bgr = small; }
-      try { return scanImage0(bgr, tpl, cfg, keys, detectCore, name); } finally { if (small) small.delete(); }
+      try {
+        const o = scanImage0(bgr, tpl, cfg, keys, detectCore, name);
+        const mx = x => Math.max(x.orient[0], x.orient[1]), mn = x => Math.min(x.orient[0], x.orient[1]);
+        const ambiguous = x => x.status === 'ok' && x.orient && mx(x) < 1.8 * mn(x); // cả hai chiều đều "kém": nhiều khả năng phiếu đang quay 90°
+        if (o.status !== 'ok' || ambiguous(o)) { // phiếu chụp ngang: xoay 90° rồi thử lại (chiều 180° đã có bước tự xoay)
+          const rt = new cv.Mat();
+          try {
+            cv.transpose(bgr, rt); cv.flip(rt, rt, 1);
+            const o2 = scanImage0(rt, tpl, cfg, keys, detectCore, name);
+            if (o2.status === 'ok' && o2.orient && !ambiguous(o2) && (o.status !== 'ok' || mx(o2) > 1.5 * mx(o))) {
+              if (o.status === 'ok' && o.aligned) o.aligned.delete();
+              o2.rotated90 = true; return o2;
+            }
+            if (o2.status === 'ok' && o2.aligned) o2.aligned.delete();
+          } catch (e) { /* giữ kết quả ban đầu */ } finally { rt.delete(); }
+        }
+        return o;
+      } finally { if (small) small.delete(); }
     }
     /** Độ tương phản viền các ô tròn quanh vị trí mẫu: càng cao thì phiếu càng đúng chiều. */
     function orientScore(aligned, tpl, sy) {
@@ -756,15 +773,16 @@ button:disabled{opacity:.38;pointer-events:none}
       const tol = 0.03 * Math.max(bgr.rows, bgr.cols), names = ['TL', 'TR', 'BR', 'BL'];
       const dev = Math.max(...names.map((k, i) => Math.hypot(al.picked[k][0] - qd.quad[i][0], al.picked[k][1] - qd.quad[i][1])));
       if (dev > tol) { al.aligned.delete(); return { status: 'mismatch', message: 'Khung phiếu hai bộ dò không khớp — chụp lại', detail: { dev: Math.round(dev), tol: Math.round(tol) } }; }
-      let rotated = false;
+      let rotated = false, orient = null;
       try { // phiếu bị đặt ngược: 4 ô góc đối xứng nên vẫn căn được, nhưng các ô tròn nằm sai chỗ
         const s0 = orientScore(al.aligned, tpl, al.scaleY), r2 = new cv.Mat();
         cv.flip(al.aligned, r2, -1);
         const s1 = orientScore(r2, tpl, al.scaleY);
+        orient = [s0, s1];
         if (s1 > s0 * 1.4 + 3) { al.aligned.delete(); al.aligned = r2; rotated = true; } else r2.delete();
       } catch (e) { /* bỏ qua, giữ nguyên chiều */ }
       const result = processOMR(al.aligned, tpl, cfg, keys, al.scaleY, name);
-      return { status: 'ok', result, aligned: al.aligned, scaleY: al.scaleY, align: al.align, rotated };
+      return { status: 'ok', result, aligned: al.aligned, scaleY: al.scaleY, align: al.align, rotated, orient };
     }
 
     return { accepts1, accepts3, setWB: v => { wbOn = v; }, whiteBalance, regrade, trace, scanImage, quickDetect, bgrFromRGBA, bgrFromRGB, alignSheet, processOMR, drawOverlay, binarize, readBubble, illumBg, flatten, scaled, marksFromPart3Answer };
@@ -1186,11 +1204,11 @@ async function scan(files){
         try{const bgr=await toBGR(f),o=omr.scanImage(bgr,TPL[E.tpl],C,E.keys,detectCore,f.name);bgr.delete();
           if(o.status!=='ok'){e.msg=o.message;e.cls='bad'}else{
           const c=document.createElement('canvas');matToCanvas(o.aligned,c);o.aligned.delete();
-          const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.85)),R=o.result;
+          const qI=qualityIssue(canvasQuality(c),1),blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.85)),R=o.result;if(qI.bad&&!/tilt/.test(qI.bad))R.warnings.push('Ảnh '+(qI.bad==='dark'?'thiếu sáng':'bị mờ')+', nên chụp lại nếu đọc sai');
           const dup=!/\?/.test(R.sbd)&&!!R.sbd&&seen.has(nk(R.sbd));
           const newId=await addBai({ts:Date.now(),name:f.name,examId:E.id,roomId:room,tpl:E.tpl,sbd:R.sbd,made:R.made,res:{part1_answers:R.part1_answers,part2_answers:R.part2_answers,part3_answers:R.part3_answers,part3_marks:R.part3_marks,warnings:R.warnings},scaleY:o.scaleY,img:blob});if(R.sbd)seen.set(nk(R.sbd),room);e.id=newId;c.width=c.height=0;
           const k=E.keys[R.made],sc=RG(R,C,k),real=R.warnings.filter(w=>!/Không tìm thấy đáp án/.test(w)),roster=stuMap(E,room),hasR=Object.keys(roster).length>0,stu=roster[nk(R.sbd||'')],notIn=hasR&&!stu&&!!R.sbd&&!/\?/.test(R.sbd),nm=stu?stu.name:'';
-          e.msg=(nm?nm+' · ':'')+`SBD ${R.sbd||'?'} · mã đề ${R.made||'?'} · `+(k?fmt(sc.total)+' điểm':'chưa có đáp án mã đề này')+(real.length?` · ${real.length} cảnh báo`:'')+(/^\?*$/.test(R.sbd)&&/^\?*$/.test(R.made)?' — không đọc được ô tô nào, ảnh có thể ám màu hoặc quá tối, hãy chụp lại nơi đủ sáng':'');e.cls=real.length?'':'ok';if(dup){e.msg='⚠ TRÙNG SBD (đã chấm trước đó) · '+e.msg;e.cls='bad'}if(notIn){e.msg+=' · ⚠ SBD không có trong danh sách lớp';e.cls='bad'}lastScan={id:newId,ok:!dup&&!notIn&&!real.length&&!!k,big:(k?fmt(sc.total):'–'),name:nm,note:(nm?'':'SBD '+(R.sbd||'?'))+(nm?'SBD '+(R.sbd||'?'):'')+(dup?' · TRÙNG':notIn?' · KHÔNG CÓ TRONG LỚP':real.length?' · cần soát':'')};beep(lastScan.ok);if(o.rotated)e.msg+=' · đã tự xoay phiếu 180°';e.msg+=` · ${((performance.now()-t0)/1000).toFixed(1)} giây`}}
+          e.msg=(nm?nm+' · ':'')+`SBD ${R.sbd||'?'} · mã đề ${R.made||'?'} · `+(k?fmt(sc.total)+' điểm':'chưa có đáp án mã đề này')+(real.length?` · ${real.length} cảnh báo`:'')+(/^\?*$/.test(R.sbd)&&/^\?*$/.test(R.made)?' — không đọc được ô tô nào, ảnh có thể ám màu hoặc quá tối, hãy chụp lại nơi đủ sáng':'');e.cls=real.length?'':'ok';if(dup){e.msg='⚠ TRÙNG SBD (đã chấm trước đó) · '+e.msg;e.cls='bad'}if(notIn){e.msg+=' · ⚠ SBD không có trong danh sách lớp';e.cls='bad'}if(!(prog&&prog.total>3))sayResult({name:nm,sbd:R.sbd,hasKey:!!k,score:sc.total,dup,notIn,review:real.length>0});lastScan={id:newId,ok:!dup&&!notIn&&!real.length&&!!k,big:(k?fmt(sc.total):'–'),name:nm,note:(nm?'':'SBD '+(R.sbd||'?'))+(nm?'SBD '+(R.sbd||'?'):'')+(dup?' · TRÙNG':notIn?' · KHÔNG CÓ TRONG LỚP':real.length?' · cần soát':'')};beep(lastScan.ok);if(o.rotated)e.msg+=' · đã tự xoay phiếu 180°';if(o.rotated90)e.msg+=' · đã tự xoay phiếu 90°';e.msg+=` · ${((performance.now()-t0)/1000).toFixed(1)} giây`}}
         catch(err){e.msg='Lỗi: '+err.message;e.cls='bad'}
         if(f&&f.getContext){f.width=f.height=0}
         prog.done++;render();await tick();
@@ -1198,6 +1216,30 @@ async function scan(files){
     }
   }finally{scanning=false;scanQ.length=0;prog=null;cancelScan=false;render()}
 }
+/** Chất lượng ảnh trên vùng tờ giấy: độ sáng nền giấy (p85), độ nét (phương sai Laplacian chuẩn hoá theo độ đậm mực), độ nghiêng. */
+function grayQuality(gray,w,h,x0,y0,x1,y1){
+  x0=Math.max(1,x0|0);y0=Math.max(1,y0|0);x1=Math.min(w-1,x1|0);y1=Math.min(h-1,y1|0);if(x1-x0<8||y1-y0<8)return null;
+  const hist=new Uint32Array(256);let n=0,sum=0,sum2=0;
+  for(let y=y0;y<y1;y++){const row=y*w;for(let x=x0;x<x1;x++){const c=gray[row+x];hist[c]++;n++;const l=4*c-gray[row-w+x]-gray[row+w+x]-gray[row+x-1]-gray[row+x+1];sum+=l;sum2+=l*l}}
+  const pct=q=>{let a=0;const t=q*n;for(let i=0;i<256;i++){a+=hist[i];if(a>=t)return i}return 255};
+  const p85=pct(.85),p03=pct(.03),mean=sum/n,variance=sum2/n-mean*mean,contrast=Math.max(20,p85-p03);
+  return{p85,sharp:variance/(contrast*contrast)*100}}
+function quadTilt(quad){const q=quad.slice().sort((a,b)=>a.y-b.y),top=q.slice(0,2).sort((a,b)=>a.x-b.x),bot=q.slice(2).sort((a,b)=>a.x-b.x),d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),r=(a,b)=>Math.max(a,b)/Math.max(1,Math.min(a,b));
+  return Math.max(r(d(top[0],top[1]),d(bot[0],bot[1])),r(d(top[0],bot[0]),d(top[1],bot[1])))}
+const QMSG={dark:'Thiếu sáng: ra chỗ sáng hơn hoặc bật đèn, rồi giữ yên máy',blur:'Ảnh đang mờ: giữ chắc tay, đưa máy xa thêm một chút',tilt:'Phiếu nghiêng nhiều: giữ máy song song với tờ giấy',dim:'Hơi thiếu sáng',soft:'Ảnh hơi mờ',tilt2:'Phiếu hơi nghiêng'};
+function qualityIssue(q,tilt){if(!q)return{};const bad=q.p85<85?'dark':q.sharp<2.5?'blur':tilt>1.35?'tilt':null,warn=bad?null:(q.p85<120?'dim':q.sharp<6?'soft':tilt>1.2?'tilt2':null);return{bad,warn}}
+function canvasQuality(c){const k=Math.min(1,640/Math.max(c.width,c.height)),t=document.createElement('canvas');t.width=Math.round(c.width*k);t.height=Math.round(c.height*k);const g=t.getContext('2d',{willReadFrequently:true});g.drawImage(c,0,0,t.width,t.height);
+  const px=g.getImageData(0,0,t.width,t.height).data,gray=new Uint8Array(t.width*t.height);for(let i=0,j=0;i<px.length;i+=4,j++)gray[j]=(px[i]*77+px[i+1]*150+px[i+2]*29)>>8;t.width=t.height=0;
+  return grayQuality(gray,t.width||Math.round(c.width*k),Math.round(c.height*k),c.width*k*.06,c.height*k*.06,c.width*k*.94,c.height*k*.94)}
+/** Đọc số bằng tiếng Việt: 8,25 → "tám phẩy hai mươi lăm". */
+const VD=['không','một','hai','ba','bốn','năm','sáu','bảy','tám','chín'];
+function viet2(n){if(n<10)return VD[n];if(n<20)return 'mười'+(n%10?' '+(n%10===5?'lăm':VD[n%10]):'');const t=Math.floor(n/10),u=n%10;return VD[t]+' mươi'+(u?' '+(u===1?'mốt':u===5?'lăm':VD[u]):'')}
+function vietNum(n){n=Math.round(n*100)/100;const [i,f]=String(Math.abs(n)).split('.');let t=+i<100?viet2(+i):[...i].map(c=>VD[+c]).join(' ');
+  if(f)t+=' phẩy '+(f.length===1?VD[+f]:(f[0]==='0'?'không '+VD[+f[1]]:viet2(+f)));return(n<0?'âm ':'')+t}
+function sayText(t){try{if(!S.voice||!('speechSynthesis' in window))return;const u=new SpeechSynthesisUtterance(t);u.lang='vi-VN';const v=(speechSynthesis.getVoices()||[]).find(x=>/^vi/i.test(x.lang));if(v)u.voice=v;u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function sayResult(L){if(!S.voice)return;const who=L.name||('số báo danh '+String(L.sbd||'').split('').map(c=>/\d/.test(c)?VD[+c]:'chưa rõ').join(' '));
+  let t=who+'. ';if(!L.hasKey)t+='Chưa có đáp án cho mã đề này.';else t+=vietNum(L.score)+' điểm.';if(L.dup)t+=' Trùng số báo danh.';else if(L.notIn)t+=' Số báo danh không có trong lớp.';else if(L.review)t+=' Cần soát lại.';sayText(t)}
+const voiceBtn=cls=>{const b=h('button',{class:cls||'b sm',onclick:()=>{S.voice=!S.voice;saveS();b.textContent=S.voice?'🔊 Đọc điểm: Bật':'🔇 Đọc điểm: Tắt';if(S.voice)sayText('Đã bật đọc điểm bằng giọng nói');else try{speechSynthesis.cancel()}catch(e){}}},S.voice?'🔊 Đọc điểm: Bật':'🔇 Đọc điểm: Tắt');return b};
 async function loadSeen(E){let recs=[];try{recs=(await allBai()).filter(x=>x.examId===E.id)}catch(e){}seenC={id:E.id,set:new Map(recs.map(x=>[nk(x.sbd||''),x.roomId]))}}
 function progOf(E,rf){if(!(seenC&&seenC.id===E.id))return null;const roster=Object.values(stuMap(E,rf)),set=seenC.set;if(!roster.length)return{done:set.size,total:0,missing:[],extra:0};
   let done=0;const missing=[],keys=new Set();roster.forEach(st=>{const k=nk(st.sbd);keys.add(k);set.has(k)?done++:missing.push(st)});let extra=0;set.forEach((room,k)=>{if((!rf||room===rf)&&k&&!/\?/.test(k)&&!keys.has(k))extra++});return{done,total:roster.length,missing,extra}}
@@ -1212,7 +1254,7 @@ function vCap(){let E=ex();const rf=S.curRoom,exs=S.exams.filter(e=>!rf||!(e.roo
   return h('div',{},h('label',{class:'f'},'Lớp / phòng thi'),sel([['','(chưa chọn)'],...S.rooms.map(r=>[r.id,r.name])],S.curRoom,v=>{S.curRoom=v;const f=S.exams.filter(e=>!v||!(e.rooms&&e.rooms.length)||e.rooms.includes(v));if(v&&f.length&&!f.some(e=>e.id===S.curExam))S.curExam=f[0].id;saveS();render()}),
     h('label',{class:'f'},'Đợt kiểm tra'),exs.length?sel(exs.map(e=>[e.id,e.name]),E.id,v=>{S.curExam=v;saveS();render()}):h('div',{class:'box bad'},'Lớp này chưa có đợt kiểm tra. Vào Quản lý › bấm lớp › Thêm đợt cho lớp này.'),
     h('div',{class:'muted',style:'margin:6px 2px'},'Phiếu: '+TPL[E.tpl].display_name+' · '+Object.keys(E.keys).length+' mã đề có đáp án ',h('a',{href:'#',style:'color:var(--red);font-weight:600',onclick:ev=>{ev.preventDefault();viewTpl(TPL[E.tpl])}},'Xem mẫu phiếu')),
-    pcard,
+    pcard,voiceBtn('b sm'),
     h('div',{class:'tb'},...[['fast','Chấm nhanh'],['std','Chuẩn'],['slow','Chấm chậm']].map(([k,l])=>h('button',{class:'b sm'+((S.speed||'std')===k?' p':''),onclick:async()=>{S.speed=k;applySpeed();await saveS();render()}},l))),h('div',{class:'muted'},SPEED[S.speed||'std'].note),
     h('button',{class:'b p',onclick:()=>camOpen()},'Chụp bằng camera (tự chụp khi đủ 4 góc)'),h('button',{class:'b',onclick:()=>a.click()},'Chụp phiếu (mở camera của máy)'),h('button',{class:'b',onclick:()=>b.click()},'Chọn ảnh hoặc PDF scan từ máy (nhiều file)'),a,b,
     h('div',{class:'muted',style:'margin-top:8px'},'Chụp thấy đủ 4 ô đen ở góc phiếu, phiếu nằm gọn trong khung hình, đủ sáng.'),
@@ -1631,22 +1673,26 @@ async function camOpen(){
   await ready;const E=ex(),ar=TPL[E.tpl].canonical_size[1]/TPL[E.tpl].canonical_size[0];
   const video=h('video',{playsinline:'',autoplay:'',style:'position:absolute;inset:0;width:100%;height:100%;object-fit:contain'});video.muted=true;video.srcObject=stream;
   const ov=h('canvas',{style:'position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:0;background:transparent;pointer-events:none'}),st=h('div',{style:'position:absolute;left:12px;right:12px;bottom:96px;background:#000b;color:#fff;border-radius:12px;padding:10px 12px;font-size:14px'},'Đưa phiếu vào khung, thấy đủ 4 ô đen ở góc');
-  let done=0,busy=false,wait=false,lost=0,iv;let missN=0,Luse=640;const SP=SPEED[S.speed]||SPEED.std,stab=makeStab(SP.n,SP.tol),close=()=>{clearTimeout(iv);stream.getTracks().forEach(t=>t.stop());root.remove();render()};
+  let done=0,busy=false,wait=false,lost=0,iv;let missN=0,Luse=640,qBad=0;const SP=SPEED[S.speed]||SPEED.std,stab=makeStab(SP.n,SP.tol),close=()=>{clearTimeout(iv);stream.getTracks().forEach(t=>t.stop());root.remove();render()};
   let lastT=-1,stall=0,reviving=false;
   const revive=async hard=>{if(reviving)return;reviving=true;try{if(hard||stream.getTracks().some(t=>t.readyState==='ended')){stream.getTracks().forEach(t=>t.stop());const s2=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1920}},audio:false});if(!root.isConnected){s2.getTracks().forEach(t=>t.stop());return}stream=s2}video.srcObject=null;video.srcObject=stream;await video.play()}catch(e){st.textContent='Camera bị dừng, hãy bấm Đóng rồi mở lại'}finally{reviving=false;stall=0;lastT=-1}};
   const cap=async()=>{if(busy||reviving)return;busy=true;try{const k=Math.min(1,SP.side/Math.max(video.videoWidth,video.videoHeight)),c=document.createElement('canvas');c.width=Math.round(video.videoWidth*k);c.height=Math.round(video.videoHeight*k);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(video,0,0,c.width,c.height);c.name='camera-'+Date.now()+'.jpg';st.textContent='Đã chụp, đang chấm…';lastScan=null;await scan([c]);if(lastScan){const L0=lastScan,p=h('div',{style:'position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);color:#fff;border-radius:16px;padding:14px 22px;text-align:center;font-size:20px;min-width:240px;max-width:90%;background:'+(L0.ok?'#1f8a5bee':'#b3263eee')},L0.name?h('div',{style:'font-size:24px;font-weight:800'},L0.name):'',h('div',{style:'font-size:52px;font-weight:700;line-height:1.1'},L0.big),h('div',{},L0.note),
     L0.id?h('button',{style:'margin-top:10px;background:#fff3;color:#fff;border:1.5px solid #fff9;border-radius:10px;padding:8px 16px;font:inherit;font-size:15px;font-weight:700',onclick:async()=>{await delBai(L0.id);p.remove();done=Math.max(0,done-1);const le=log.find(x=>x.id===L0.id);if(le){le.cancelled=true;le.msg='Đã huỷ bài này (không lưu).';le.cls=''}st.textContent='Đã huỷ bài vừa chấm. Đưa phiếu vào khung để chấm lại'}},'Huỷ bài vừa chấm'):'');root.append(p);setTimeout(()=>p.remove(),4000)}done++;const gp=progOf(ex(),S.curRoom);st.textContent=`Đã chấm ${done} bài.`+(gp&&gp.total?` Lớp: ${gp.done}/${gp.total}.`:'')+` ${log[0]?log[0].msg:''} — đưa phiếu tiếp theo vào khung`}catch(e){st.textContent='Lỗi: '+e.message}ov.getContext('2d').clearRect(0,0,ov.width,ov.height);if(root.isConnected)await revive(false);busy=false;wait=true;lost=0;stab(null)};
-  const root=h('div',{style:'position:fixed;inset:0;background:#000;z-index:20'},video,ov,st,h('div',{style:'position:absolute;left:12px;right:12px;bottom:20px;display:flex;gap:10px'},h('button',{class:'b p',style:'margin:0',onclick:cap},'Chụp ngay'),),h('button',{class:'b',style:'position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:auto;margin:0;padding:8px 16px',onclick:close},'Đóng'));
+  const vb=voiceBtn('b');vb.style.cssText='position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;width:auto;margin:0;padding:8px 14px';
+  const root=h('div',{style:'position:fixed;inset:0;background:#000;z-index:20'},video,ov,st,h('div',{style:'position:absolute;left:12px;right:12px;bottom:20px;display:flex;gap:10px'},h('button',{class:'b p',style:'margin:0',onclick:cap},'Chụp ngay'),),h('button',{class:'b',style:'position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:auto;margin:0;padding:8px 16px',onclick:close},'Đóng'),vb);
   document.body.append(root);const sm=document.createElement('canvas'),sg=sm.getContext('2d',{willReadFrequently:true});
   const tick=()=>{if(busy||reviving)return;if(video.paused)video.play().catch(()=>{});if(video.currentTime===lastT){if(!stall)stall=Date.now();else if(Date.now()-stall>2000){revive(true);return}}else{stall=0;lastT=video.currentTime}if(video.readyState<2||!video.videoWidth)return;const L=Luse,k=L/Math.max(video.videoWidth,video.videoHeight),sw=Math.round(video.videoWidth*k),sh=Math.round(video.videoHeight*k);sm.width=sw;sm.height=sh;sg.drawImage(video,0,0,sw,sh);
     const px=sg.getImageData(0,0,sw,sh).data,gray=new Uint8Array(sw*sh);for(let i=0,j=0;i<px.length;i+=4,j++)gray[j]=(px[i]*77+px[i+1]*150+px[i+2]*29)>>8;
-    const r=detectCore(gray,sw,sh,ar);if(r.ok)missN=0;else if(++missN>=3){missN=0;Luse=Luse===640?960:640}const W=root.clientWidth,Hh=root.clientHeight,vr=video.getBoundingClientRect(),rr=root.getBoundingClientRect(),vw=video.videoWidth,vh=video.videoHeight,fit=getComputedStyle(video).objectFit;
+    let r=detectCore(gray,sw,sh,ar);if(!r.ok){const r2=detectCore(gray,sw,sh,1/ar);if(r2.ok)r=r2}if(r.ok)missN=0;else if(++missN>=3){missN=0;Luse=Luse===640?960:640}const W=root.clientWidth,Hh=root.clientHeight,vr=video.getBoundingClientRect(),rr=root.getBoundingClientRect(),vw=video.videoWidth,vh=video.videoHeight,fit=getComputedStyle(video).objectFit;
     let sx,sy;if(fit==='cover'){sx=sy=Math.max(vr.width/vw,vr.height/vh)}else if(fit==='fill'){sx=vr.width/vw;sy=vr.height/vh}else{sx=sy=Math.min(vr.width/vw,vr.height/vh)}
     const ox=vr.left-rr.left+(vr.width-vw*sx)/2,oy=vr.top-rr.top+(vr.height-vh*sy)/2;
-    ov.width=W;ov.height=Hh;const g=ov.getContext('2d');g.lineWidth=5;g.strokeStyle=r.ok?'#5be3a1':'#ff6b5e';
+    ov.width=W;ov.height=Hh;const g=ov.getContext('2d');g.lineWidth=5;
+    let qi={};if(r.ok&&!wait){const xs=r.quad.map(p=>p.x),ys=r.quad.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);qi=qualityIssue(grayQuality(gray,sw,sh,x0+(x1-x0)*.06,y0+(y1-y0)*.06,x1-(x1-x0)*.06,y1-(y1-y0)*.06),quadTilt(r.quad))}
+    g.strokeStyle=r.ok?((qi.bad||qi.warn)?'#ffb020':'#5be3a1'):'#ff6b5e';
     if(r.ok){r.quad.forEach(p=>{const x=ox+p.x/k*sx,y=oy+p.y/k*sy;g.strokeRect(x-18,y-18,36,36)});lost=0;
       if(wait){st.textContent='Chuyển phiếu khác vào khung…';return}
-      const q=r.quad.map(p=>[p.x/sw,p.y/sh]);if(stab(q)){cap()}else st.textContent='Thấy đủ 4 góc. Giữ yên máy…'}
+      if(qi.bad){if(!qBad)qBad=Date.now();if(Date.now()-qBad<8000){stab(null);st.textContent='⚠ '+QMSG[qi.bad];return}}else qBad=0;
+      const q=r.quad.map(p=>[p.x/sw,p.y/sh]);if(stab(q)){cap()}else st.textContent=(qi.warn?'⚠ '+QMSG[qi.warn]+'. ':'')+'Thấy đủ 4 góc. Giữ yên máy…'}
     else{stab(null);if(!lost)lost=Date.now();if(Date.now()-lost>600)wait=false;if(!wait)st.textContent=r.miss?'Thiếu góc '+r.miss+(r.cut?' (bị cắt khỏi khung)':' (bị che hoặc mờ)'):'Đưa phiếu vào khung, thấy đủ 4 ô đen ở góc'}},loop=()=>{if(!root.isConnected)return;try{tick()}finally{iv=setTimeout(loop,SP.gap)}};loop()}
 // ---- khung chính
 new MutationObserver(()=>document.querySelectorAll('#main button.b:not(.del)').forEach(b=>/^Xo[áa]/.test(b.textContent.trim())&&b.classList.add('del'))).observe(document.getElementById('main'),{childList:true,subtree:true});
@@ -1684,7 +1730,7 @@ const GUIDE=[
  ['Danh sách học sinh',['Mỗi dòng gồm SBD (số từ 3 chữ số) và Họ và tên. Lớp và Ngày sinh không bắt buộc.','Nên có dòng tiêu đề: SBD | Họ và tên | Lớp | Ngày sinh. Họ đệm và Tên ở hai cột riêng vẫn được ghép.','Tải file mẫu CSV ở màn lớp/phòng. CSV từ Excel nên lưu dạng "CSV UTF-8" để không lỗi dấu tiếng Việt.']],
  ['Xuất bảng điểm và thống kê',['Tab Bài › Xuất bảng điểm: chọn Excel, PDF hoặc CSV; chọn lớp/phòng; sắp xếp theo số báo danh, mã đề hoặc lớp.','Tick "Tách mỗi lớp một trang/sheet" để có từng lớp riêng. Tick "Kèm thống kê" để thêm trang tổng hợp.','Nút Thống kê cho thấy bài thiếu đáp án, không đọc được, SBD lạ, SBD trùng, học sinh chưa có bài, phân bố điểm và câu làm kém nhất.']],
  ['Lưu dữ liệu',['Dữ liệu lưu ngay trên thiết bị này (trình duyệt). Xoá dữ liệu trình duyệt sẽ mất bài, danh sách và đáp án.','Quản lý › Sao lưu và khôi phục: tạo file .json (kèm hoặc không kèm ảnh phiếu), cất vào Google Drive, Zalo hoặc email. Nên sao lưu mỗi tuần và sau mỗi đợt chấm.','Chuyển sang máy khác: sao lưu ở máy cũ, rồi Khôi phục ở máy mới.']],
- ['Lỗi thường gặp',['"Thiếu góc …": một ô đen bị che hoặc cắt khỏi ảnh. Chụp lại.','Đọc sai hàng loạt: ảnh ám màu hoặc quá tối. Chụp lại nơi đủ sáng.','"Chưa có đáp án mã đề": vào đợt kiểm tra, thêm mã đề đó và nhập đáp án; điểm tự cập nhật.','Mở lần đầu hơi lâu vì tải bộ đọc ảnh (khoảng 13 MB), cần mạng.']],['Đề sai, đổi đáp án, phiếu scan ngược',['Tab Quản lý › mã đề › Phần I: chạm nhiều chữ cái để chấp nhận nhiều đáp án đúng (ví dụ A và B). Chạm ★ để hủy câu, cho điểm tất cả học sinh.','Phần III: nhiều đáp án đúng ngăn cách bằng dấu |, ví dụ 19,3|19,30. Gõ * để hủy câu.','Sửa đáp án xong, tab Bài › Chấm lại cả đợt để xem bao nhiêu bài tăng hoặc giảm điểm rồi cập nhật.','Phiếu scan hoặc chụp bị đặt ngược 180° được tự xoay, kết quả chấm ghi chú "đã tự xoay phiếu 180°".']]];
+ ['Lỗi thường gặp',['"Thiếu góc …": một ô đen bị che hoặc cắt khỏi ảnh. Chụp lại.','Đọc sai hàng loạt: ảnh ám màu hoặc quá tối. Chụp lại nơi đủ sáng.','"Chưa có đáp án mã đề": vào đợt kiểm tra, thêm mã đề đó và nhập đáp án; điểm tự cập nhật.','Mở lần đầu hơi lâu vì tải bộ đọc ảnh (khoảng 13 MB), cần mạng.']],['Đề sai, đổi đáp án, phiếu scan ngược',['Tab Quản lý › mã đề › Phần I: chạm nhiều chữ cái để chấp nhận nhiều đáp án đúng (ví dụ A và B). Chạm ★ để hủy câu, cho điểm tất cả học sinh.','Phần III: nhiều đáp án đúng ngăn cách bằng dấu |, ví dụ 19,3|19,30. Gõ * để hủy câu.','Sửa đáp án xong, tab Bài › Chấm lại cả đợt để xem bao nhiêu bài tăng hoặc giảm điểm rồi cập nhật.','Phiếu scan hoặc chụp bị đặt ngược 180° hoặc quay ngang 90° được tự xoay, kết quả chấm ghi chú "đã tự xoay phiếu".','Bật 🔊 Đọc điểm ở tab Chụp hoặc trong màn camera để máy đọc tên và điểm sau mỗi lần chấm (cần điện thoại có giọng đọc tiếng Việt).','Nút Huỷ bài vừa chấm hiện ngay sau mỗi lần chụp. Ảnh quá mờ hoặc thiếu sáng được cảnh báo, các bài đó nằm trong Soát bài nghi ngờ.']]];
 const vGuide=async()=>gd.v==='new'?gNew():gd.v==='photo'?gPhoto():gMenu();
 const GCOL=[['#1d6fe0','🚀'],['#0e9aa7','📷'],['#1f8a5b','✅'],['#7a4fd0','👥'],['#e07a1d','📊'],['#a8741a','💾'],['#c0392b','⚠️'],['#b5307a','🛠️']],TABC={'Chụp':'#1d6fe0','Bài':'#1f8a5b','Quản lý':'#10b0b0','Hướng dẫn':'#7a4fd0'};
 const RICH=/(Tab )(Quản lý|Chụp|Bài|Hướng dẫn)|(Quản lý|Chụp|Bài)(?= ›)|(› )([^›:,.;()]+)|"([^"]+)"|(Chụp lại|chụp lại|không chấm|mất bài|bài, danh sách và đáp án)|(Sửa tay đáp án|Đọc lại bài này|Chụp bằng camera|Chụp phiếu|Chọn ảnh có sẵn|Xuất bảng điểm|Thống kê|Chọn bài lỗi|Xoá đã chọn|Sao lưu và khôi phục|Khôi phục|Excel|CSV UTF-8|SBD|4 góc|4 ô đen)/g;
