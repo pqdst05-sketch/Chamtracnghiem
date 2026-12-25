@@ -121,11 +121,13 @@ button:disabled{opacity:.38;pointer-events:none}
 #nav{justify-content:center}#back,#nav2{max-width:640px}
 .ls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;align-content:start}
 .ls>:not(.it){grid-column:1/-1}
-.dt{display:grid;grid-template-columns:420px minmax(0,1fr);grid-template-rows:repeat(7,auto) 1fr;column-gap:24px;align-content:start}
-.dt>*{grid-column:1;min-width:0}
+.dt{display:grid;grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:repeat(7,auto) 1fr;column-gap:24px;align-content:start}
+.dt>*{grid-column:2;min-width:0}
 .dt>.seg .timg{display:none}
-.dt>.pimg{grid-column:2;grid-row:1/-1;align-self:start;position:sticky;top:0}
+.dt>.pimg{grid-column:1;grid-row:1/-1;align-self:start;position:sticky;top:0}
 .dt>.pimg.off{display:block}
+.zbar{display:flex;gap:6px;align-items:center;margin:6px 0}.zbar .b{width:auto;margin:0}
+.zbox{overflow:auto;border:1px solid var(--line);border-radius:10px;cursor:grab;text-align:center}.zbox:active{cursor:grabbing}.zbox canvas{margin:0 auto;display:block;border-radius:0}
 .dlg{max-width:640px;max-height:92vh;overflow:auto}
 }
 #top #st{margin-left:auto}#gear{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--chip);font-size:17px;cursor:pointer;padding:0}
@@ -142,6 +144,10 @@ table.ans{width:100%;border-collapse:collapse;font-size:15px;text-align:center}
 .ans td{padding:6px 4px;border-bottom:1px solid var(--line);font-weight:600}
 .ans td:first-child{color:var(--mute);width:18%}.ans td:nth-child(2),.ans td:nth-child(3){width:35%}
 .ans tr.no{background:#c0392b1c}.ans tr.no td:nth-child(2),.ans tr.no td:last-child{color:var(--bad)}.ans tr.yes td:last-child{color:var(--ok)}
+.zbar{display:none}@media (min-width:900px){.zbar{display:flex}}
+.qr.p2{display:grid;grid-template-columns:auto auto auto;justify-content:start;align-items:center;column-gap:14px;row-gap:8px}
+.qr.p2>span:first-child{grid-column:1;grid-row:1/span 2;align-self:center}.qr.p2 .sub{margin:0;white-space:nowrap}.qr.p2 .why{display:block;max-width:80px}
+.savebar{position:sticky;bottom:-16px;display:flex;flex-wrap:wrap-reverse;gap:8px;background:var(--card,#fff);padding:8px;margin:0 -8px;border:1.5px solid var(--line);border-radius:12px;z-index:3;box-shadow:0 -4px 12px #0002}.savebar .b{margin:0;flex:1;width:auto}.savebar .muted{width:100%;order:9}.savebar .muted:empty{display:none}.savebar[hidden],.savebar .b[hidden]{display:none}
 </style></head>
 <body><div id="app"><div id="top"><span id="ttl">Chấm Trắc Nghiệm</span><small id="st">Đang tải bộ đọc…</small><button id="gear" aria-label="Cài đặt" onclick="goTab('cd')">⚙️</button></div><div id="main"></div><div id="nav" hidden><button id="back" hidden onclick="goBack()">‹ Trang chủ</button><div id="nav2"></div></div></div>
 <script>/* omr-core.js — lõi đọc phiếu trắc nghiệm bằng OpenCV.js.
@@ -1549,6 +1555,11 @@ async function cropPick(r){const E=examOf(r),T=TPL[r.tpl],bm=await createImageBi
   close=modal(h('b',{},'Kéo khung quanh chỗ ghi họ tên'),h('div',{class:'muted',style:'margin:4px 0 8px'},'Áp dụng cho mọi bài cùng mẫu phiếu trong đợt này.'),c,
     h('button',{class:'b p',onclick:()=>{if(R[2]<20||R[3]<10)return;done([R[0]/k,R[1]/ky,R[2]/k,R[3]/ky].map(Math.round))}},'Lưu vùng cắt'),
     h('div',{class:'tb'},h('button',{class:'b sm',onclick:()=>done(null)},'Mặc định'),h('button',{class:'b sm',onclick:()=>close()},'Đóng')))}
+let editSave=null;
+/** Rời bài khi đang sửa dở thì hỏi lưu. */
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('#nav button,#gear');if(!b||!editOn||tab!=='bai'||!openId)return;e.preventDefault();e.stopPropagation();
+  const save=editSave,a=await ask('Bài này có thay đổi chưa lưu. Lưu lại trước khi rời?',{ok:'Lưu',alt:'Bỏ thay đổi'});if(!a)return;
+  if(a===true&&save){try{await save()}catch(x){ask('Không lưu được: '+x.message,{info:1});return}}editOn=false;editSave=null;b.click()},true);
 function editor(r,C,T){
   const R=r.res,ed={sbd:r.sbd||'',made:r.made||'',a1:{...R.part1_answers},a2:JSON.parse(JSON.stringify(R.part2_answers||{})),a3:{...R.part3_answers}};
   const W1={},W2={},W3={};let wS='',wM='';(R.warnings||[]).forEach(w=>{let m;if(m=w.match(/^Câu (\d+)([a-d]):\s*(.*)/))(W2[m[1]]=W2[m[1]]||{})[m[2]]=m[3];else if(m=w.match(/^Câu (\d+) vị trí[^:]*:\s*(.*)/))W3[m[1]]=(W3[m[1]]?W3[m[1]]+'; ':'')+m[2];else if(m=w.match(/^Câu (\d+):\s*(.*)/))W1[m[1]]=m[2];else if(/^SBD/.test(w))wS+=w.replace(/^SBD\s*/,'')+'; ';else if(/^Mã đề/.test(w))wM+=w.replace(/^Mã đề\s*/,'')+'; '});
@@ -1557,15 +1568,27 @@ function editor(r,C,T){
   const txt=(l,k,len)=>{const why=k==='sbd'?wS:wM,bad=why||/\?/.test(ed[k]);return[h('label',{class:'f',style:bad?'color:var(--bad);font-weight:700':''},l+(bad?' — cần kiểm tra'+(why?': '+why:''):'')),h('input',{value:ed[k],inputmode:'numeric',maxlength:len,style:bad?'border:2px solid var(--bad)':'',oninput:e=>{ed[k]=e.target.value.trim();e.target.style.border='';}})]};
   root.append(...txt('Số báo danh','sbd',TPL[r.tpl].sbd.cols),...txt('Mã đề','made',TPL[r.tpl].made.cols));
   if(C.part1_num_questions){root.append(h('div',{class:'ph'},'Phần I'));for(let q=1;q<=C.part1_num_questions;q++){const box=h('div',{class:'qr'+(W1[q]?' wr':'')},lab(q,W1[q]));'ABCD'.split('').forEach(c=>{const b=h('button',{class:'ch'+(ed.a1[q]===c?' on':'')},c);b.onclick=()=>{clr(box);ed.a1[q]=ed.a1[q]===c?null:c;[...box.querySelectorAll('.ch')].forEach(x=>x.classList.toggle('on',ed.a1[q]===x.textContent))};box.append(b)});root.append(box)}}
-  if(C.part2_num_questions){root.append(h('div',{class:'ph'},'Phần II (Đ = Đúng, S = Sai)'));for(let q=1;q<=C.part2_num_questions;q++){const w2=W2[q],box=h('div',{class:'qr'+(w2?' wr':'')},lab(q,w2?Object.entries(w2).map(([k,v])=>k+') '+v).join('; '):''));ed.a2[q]=ed.a2[q]||{};'abcd'.split('').forEach(s=>{const g=h('span',{class:'sub'+(w2&&w2[s]?' wr':'')},s+') ');[[true,'Đ'],[false,'S']].forEach(([v,l],i)=>{const b=h('button',{class:'ch'+(ed.a2[q][s]===v?' on':'')},l);b.onclick=()=>{clr(box);ed.a2[q][s]=ed.a2[q][s]===v?null:v;[...g.querySelectorAll('.ch')].forEach((x,j)=>x.classList.toggle('on',ed.a2[q][s]===(j===0)))};g.append(b)});box.append(g)});root.append(box)}}
+  if(C.part2_num_questions){root.append(h('div',{class:'ph'},'Phần II (Đ = Đúng, S = Sai)'));for(let q=1;q<=C.part2_num_questions;q++){const w2=W2[q],box=h('div',{class:'qr p2'+(w2?' wr':'')},lab(q,w2?Object.entries(w2).map(([k,v])=>k+') '+v).join('; '):''));ed.a2[q]=ed.a2[q]||{};'abcd'.split('').forEach(s=>{const g=h('span',{class:'sub'+(w2&&w2[s]?' wr':'')},s+') ');[[true,'Đ'],[false,'S']].forEach(([v,l],i)=>{const b=h('button',{class:'ch'+(ed.a2[q][s]===v?' on':'')},l);b.onclick=()=>{clr(box);ed.a2[q][s]=ed.a2[q][s]===v?null:v;[...g.querySelectorAll('.ch')].forEach((x,j)=>x.classList.toggle('on',ed.a2[q][s]===(j===0)))};g.append(b)});box.append(g)});root.append(box)}}
   if(C.part3_num_questions){root.append(h('div',{class:'ph'},'Phần III (vd: 19,3 hoặc -8)'));for(let q=1;q<=C.part3_num_questions;q++){const row=h('div',{class:'qr'+(W3[q]?' wr':'')},lab(q,W3[q]),h('input',{value:String(ed.a3[q]||'').replace(/_/g,''),style:'width:130px;margin:0',oninput:e=>{clr(row);ed.a3[q]=e.target.value.trim()}}));root.append(row)}}
   const msg=h('div',{class:'muted'});
-  root.append(msg,h('button',{class:'b p',onclick:async ev=>{ev.target.textContent='Đang lưu…';try{if(!omr)await ready;const Ts=omr.scaled(T,r.scaleY),p1={},p2={},p3={},mk={};
+  const commit=async()=>{if(!omr)await ready;const Ts=omr.scaled(T,r.scaleY),p1={},p2={},p3={},mk={};
       for(let q=1;q<=C.part1_num_questions;q++)p1[q]=ed.a1[q]||null;
       for(let q=1;q<=C.part2_num_questions;q++){p2[q]={};'abcd'.split('').forEach(s=>{const v=(ed.a2[q]||{})[s];p2[q][s]=v===undefined?null:v})}
       for(let q=1;q<=C.part3_num_questions;q++){p3[q]=String(ed.a3[q]||'').replace(/[_\s]/g,'').replace('.',',');mk[q]=omr.marksFromPart3Answer(Ts,q,p3[q])}
-      Object.assign(r,{sbd:ed.sbd,made:ed.made,reviewed:true,res:{...R,part1_answers:p1,part2_answers:p2,part3_answers:p3,part3_marks:mk}});{const s0=RG(r.res,cfgOf(examOf(r)),keyOf(r));Object.assign(r.res,{part1_score:s0.p1,part2_score:s0.p2,part3_score:s0.p3,total_score:s0.total})}r.res.warnings=[];r.reviewed=true;r.edited=true;r.mod=Date.now();await putBai(r);editOn=false;reviewQ.includes(r.id)?nextReview(r.id):render()}catch(e){ev.target.textContent='Lưu thay đổi';msg.textContent='Lỗi: '+e.message}}},'Lưu thay đổi'),
-    h('button',{class:'b',onclick:()=>{editOn=false;render()}},'Huỷ'));
+      Object.assign(r,{sbd:ed.sbd,made:ed.made,reviewed:true,res:{...R,part1_answers:p1,part2_answers:p2,part3_answers:p3,part3_marks:mk}});{const s0=RG(r.res,cfgOf(examOf(r)),keyOf(r));Object.assign(r.res,{part1_score:s0.p1,part2_score:s0.p2,part3_score:s0.p3,total_score:s0.total})}r.res.warnings=[];r.reviewed=true;r.edited=true;r.mod=Date.now();await putBai(r);editOn=false;editSave=null};
+  const snap=()=>JSON.stringify([ed.sbd,ed.made,
+    Array.from({length:C.part1_num_questions},(_,i)=>ed.a1[i+1]||null),
+    Array.from({length:C.part2_num_questions},(_,i)=>['a','b','c','d'].map(k=>{const v=(ed.a2[i+1]||{})[k];return v===undefined?null:v})),
+    Array.from({length:C.part3_num_questions},(_,i)=>String(ed.a3[i+1]||'').replace(/[_\s]/g,'').replace('.',','))]);
+  const first=snap(),need=!r.reviewed&&(R.warnings||[]).some(w=>!/đáp án/.test(w));
+  const save=h('button',{class:'b p',onclick:async()=>{
+      if(!await ask(editOn?`Lưu thay đổi cho bài SBD ${ed.sbd||'?'}? Điểm sẽ được tính lại.`:'Xác nhận bài này đã xem và đúng, không cần sửa?',{ok:editOn?'Lưu':'Xác nhận'}))return;
+      save.textContent='Đang lưu…';try{await commit();reviewQ.includes(r.id)?nextReview(r.id):render()}catch(e){sync();msg.textContent='Lỗi: '+e.message}}}),
+    undo=h('button',{class:'b',onclick:()=>{editOn=false;render()}},'Bỏ thay đổi'),bar=h('div',{class:'savebar'},msg,undo,save);
+  const sync=()=>{editOn=snap()!==first;editSave=editOn?commit:null;bar.hidden=!editOn&&!need;undo.hidden=!editOn;save.textContent=editOn?'Lưu thay đổi':'Xác nhận đã xem, không sửa'};
+  editOn=false;editSave=null;sync();
+  root.addEventListener('click',()=>sync());root.addEventListener('input',()=>sync());
+  root.append(bar);
   return root}
 /** Vuốt ngang để chuyển bài: vuốt sang trái = bài sau, sang phải = bài trước. */
 function withSwipe(el,nav){let x0=0,y0=0,t0=0,ok=false;
@@ -1581,7 +1604,23 @@ function scoreCard(r,E,C,k,s,st){
     h('div',{class:'sc-who'},h('div',{class:'sc-av'},nm?nm.trim().split(/\s+/).pop()[0].toUpperCase():'?'),h('div',{},h('div',{class:'sc-nm'},nm||'Chưa có họ tên'),h('div',{class:'sc-ch'},chip('SBD',r.sbd||'?'),chip('Lớp',st.cls||roomName(r.roomId)),chip('Mã đề',r.made||'?'),chip('Ngày sinh',st.dob)))),
     k?h('div',{class:'sc-row'},part('I',s.p1,m1),part('II',s.p2,m2),part('III',s.p3,m3),h('span',{class:'scp tot'},h('small',{},'Điểm'),h('b',{},F(s.total)),h('small',{},'/'+F(mx)))):h('div',{class:'sc-none'},'Chưa có đáp án cho mã đề '+(r.made||'?')+'. Vào Đợt kiểm tra › Đáp án, thêm mã đề này thì điểm sẽ tự hiện.'),
     h('div',{class:'muted',style:'margin-top:8px'},E.name))}
-let dtab='img',onlyWrong=false;
+let dtab='img',onlyWrong=false,zoomZ=1;
+function zoomView(cv){
+  const box=h('div',{class:'zbox'},cv),pct=h('span',{class:'muted zpct'});
+  const apply=()=>{if(!matchMedia('(min-width:900px)').matches){box.style.height='';cv.style.width=cv.style.maxWidth=cv.style.height='';return}
+    const main=$('#main'),top=box.getBoundingClientRect().top-box.parentNode.getBoundingClientRect().top,H=Math.max(240,main.clientHeight-top-44);box.style.height=H+'px';
+    const fit=Math.min((box.clientWidth-2)/cv.width,(H-2)/cv.height);cv.style.maxWidth='none';cv.style.height='auto';cv.style.width=Math.round(cv.width*fit*zoomZ)+'px';pct.textContent=zoomZ===1?'Vừa khung':Math.round(zoomZ*100)+'%'};
+  // giữ nguyên điểm đang nhìn khi đổi cỡ
+  const zoom=(z,px,py)=>{z=Math.max(.5,Math.min(6,z));const r=box.getBoundingClientRect(),x=px===undefined?box.clientWidth/2:px-r.left,y=py===undefined?box.clientHeight/2:py-r.top,w0=cv.offsetWidth||1,ax=(box.scrollLeft+x-cv.offsetLeft)/w0,ay=(box.scrollTop+y-cv.offsetTop)/w0;
+    zoomZ=Math.abs(z-1)<.06?1:z;apply();box.scrollLeft=ax*cv.offsetWidth-x+cv.offsetLeft;box.scrollTop=ay*cv.offsetWidth-y+cv.offsetTop};
+  box.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();zoom(zoomZ*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY)},{passive:false});
+  let drag=null;
+  box.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button)return;drag=[e.clientX,e.clientY,box.scrollLeft,box.scrollTop];box.setPointerCapture(e.pointerId)});
+  box.addEventListener('pointermove',e=>{if(!drag)return;box.scrollLeft=drag[2]-(e.clientX-drag[0]);box.scrollTop=drag[3]-(e.clientY-drag[1])});
+  box.addEventListener('pointerup',()=>{drag=null});box.addEventListener('pointercancel',()=>{drag=null});
+  box.addEventListener('dblclick',e=>zoom(zoomZ>1?1:2.5,e.clientX,e.clientY));
+  if(window.ResizeObserver)new ResizeObserver(()=>{if(box.isConnected&&box.clientWidth)apply()}).observe(box);else setTimeout(apply,50);
+  return h('div',{},h('div',{class:'zbar'},h('button',{class:'b sm',title:'Thu nhỏ',onclick:()=>zoom(zoomZ/1.3)},'− Thu nhỏ'),h('button',{class:'b sm',onclick:()=>zoom(1)},'Vừa khung'),h('button',{class:'b sm',title:'Phóng to',onclick:()=>zoom(zoomZ*1.3)},'+ Phóng to'),pct),box)}
 /** Bảng so bài làm với đáp án đúng, cùng quy tắc chấm với phần tính điểm. */
 function answerTable(r,C,k){
   const box=h('div',{}),abc=v=>v===true?'Đ':v===false?'S':(v||'–');
@@ -1617,12 +1656,12 @@ async function vDetail(){if(lastOpen!==openId){editOn=false;lastOpen=openId}let 
       ...(()=>{const wide=matchMedia('(min-width:900px)').matches;if(editOn)dtab='edit';else if(wide&&dtab==='img')dtab='edit';
         const pimg=h('div',{class:'pane pimg'},
       r.reviewed?h('div',{class:'box ok'},'Đã sửa tay / đã xem xét.'+(ws.length?' Cảnh báo ban đầu: '+ws.join('; '):'')):ws.length?h('div',{class:'box'},h('b',{},'Cần rà lại:'),ws.map(w=>h('div',{},'• '+w))):h('div',{class:'box ok'},'Không có cảnh báo'),
-      c,h('div',{class:'muted'},'Xanh: đúng · Đỏ: sai · Cam: đáp án đúng · Xanh dương: chưa có đáp án')),
+      zoomView(c),h('div',{class:'muted'},'Xanh: đúng · Đỏ: sai · Cam: đáp án đúng · Xanh dương: chưa có đáp án')),
           pans=h('div',{class:'pane pans'},answerTable(r,C,k)),
           pedit=h('div',{class:'pane pedit'},
       h('label',{class:'f'},'Lớp / phòng thi'),sel([['','(chưa chọn)'],...S.rooms.map(z=>[z.id,z.name])],r.roomId||'',async v=>{r.roomId=v;r.mod=Date.now();await putBai(r)}),
+      editor(r,C,T),
       h('button',{class:'b',onclick:async ev=>{const b=ev.target;try{await saveFile(('bai-'+(r.sbd||r.id)+'.pdf').replace(/[\\/:*?"<>|\s]+/g,'-'),await paperPdf([r]))}catch(e){if(e&&e.code!=='declined')ask('Không xuất được: '+(e.message||e),{info:1})}}},'Xuất PDF bài này'),
-      editOn?editor(r,C,T):h('button',{class:'b p',onclick:()=>{editOn=true;render()}},'Sửa tay đáp án'),
       r.noImg?h('div',{class:'muted'},'Ảnh phiếu của bài này đã xoá để giải phóng bộ nhớ nên không đọc lại được.'):h('button',{class:'b',onclick:async ev=>{if(r.reviewed&&!await ask('Đọc lại sẽ bỏ các chỗ bạn đã sửa tay. Tiếp tục?',{ok:'Đọc lại'}))return;ev.target.textContent='Đang đọc lại…';try{await ready;const a2=omr.bgrFromRGBA(d.data,t.width,t.height),R=omr.processOMR(a2,T,C,{},r.scaleY,r.name);a2.delete();Object.assign(r,{reviewed:false,sbd:R.sbd,made:R.made,res:{part1_answers:R.part1_answers,part2_answers:R.part2_answers,part3_answers:R.part3_answers,part3_marks:R.part3_marks,warnings:R.warnings}});r.mod=Date.now();await putBai(r)}catch(e){await ask('Lỗi: '+e.message,{info:1})}render()}},'Đọc lại bài này'),delBtn),
           seg=h('div',{class:'seg'}),pick=t=>{dtab=t;pimg.classList.toggle('off',t!=='img');pans.classList.toggle('off',t!=='ans');pedit.classList.toggle('off',t!=='edit');[...seg.children].forEach((x,i)=>x.classList.toggle('on',['img','edit','ans'][i]===t))};
         seg.style.gridTemplateColumns=wide?'1fr 1fr':'1fr 1fr 1fr';seg.append(h('button',{class:'timg',onclick:()=>pick('img')},'Ảnh phiếu'),h('button',{onclick:()=>pick('edit')},'Sửa'),h('button',{onclick:()=>pick('ans')},'So đáp án'));pick(dtab);
