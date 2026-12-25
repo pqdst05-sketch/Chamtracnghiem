@@ -121,13 +121,27 @@ button:disabled{opacity:.38;pointer-events:none}
 #nav{justify-content:center}#back,#nav2{max-width:640px}
 .ls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;align-content:start}
 .ls>:not(.it){grid-column:1/-1}
-.dt{display:grid;grid-template-columns:420px minmax(0,1fr);grid-template-rows:repeat(14,auto) 1fr;column-gap:24px;align-content:start}
+.dt{display:grid;grid-template-columns:420px minmax(0,1fr);grid-template-rows:repeat(7,auto) 1fr;column-gap:24px;align-content:start}
 .dt>*{grid-column:1;min-width:0}
-.dt>canvas{grid-column:2;grid-row:1/-1;align-self:start;position:sticky;top:0}
+.dt>.seg .timg{display:none}
+.dt>.pimg{grid-column:2;grid-row:1/-1;align-self:start;position:sticky;top:0}
+.dt>.pimg.off{display:block}
 .dlg{max-width:640px;max-height:92vh;overflow:auto}
 }
 #top #st{margin-left:auto}#gear{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--chip);font-size:17px;cursor:pointer;padding:0}
 @media (max-width:420px){#top #ttl{font-size:18px}}
+/* đợt kiểm tra dạng khung */
+.it:has(.kb){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;margin-top:10px;padding:12px 14px;border:1.5px solid var(--line);border-radius:16px;background:var(--chip)}
+.it:has(.kb)>div:first-child{grid-column:1;min-width:0}.it:has(.kb) .n{font-size:17px;font-weight:700}.it:has(.kb) .s{margin-top:4px;font-size:13px}
+.it:has(.kb)>.sc{grid-column:2;grid-row:1/span 2;align-self:center;margin:0;font-size:24px}
+.it:has(.kb)>button{grid-column:1;justify-self:start;margin:8px 0 0!important;background:var(--card,#fff)}
+.pane.off{display:none}
+.ansh{font-weight:800;margin:12px 2px 4px}
+table.ans{width:100%;border-collapse:collapse;font-size:15px;text-align:center}
+.ans th{font-size:12px;color:var(--mute);font-weight:700;padding:4px;border-bottom:1.5px solid var(--line)}
+.ans td{padding:6px 4px;border-bottom:1px solid var(--line);font-weight:600}
+.ans td:first-child{color:var(--mute);width:18%}.ans td:nth-child(2),.ans td:nth-child(3){width:35%}
+.ans tr.no{background:#c0392b1c}.ans tr.no td:nth-child(2),.ans tr.no td:last-child{color:var(--bad)}.ans tr.yes td:last-child{color:var(--ok)}
 </style></head>
 <body><div id="app"><div id="top"><span id="ttl">Chấm Trắc Nghiệm</span><small id="st">Đang tải bộ đọc…</small><button id="gear" aria-label="Cài đặt" onclick="goTab('cd')">⚙️</button></div><div id="main"></div><div id="nav" hidden><button id="back" hidden onclick="goBack()">‹ Trang chủ</button><div id="nav2"></div></div></div>
 <script>/* omr-core.js — lõi đọc phiếu trắc nghiệm bằng OpenCV.js.
@@ -1567,6 +1581,25 @@ function scoreCard(r,E,C,k,s,st){
     h('div',{class:'sc-who'},h('div',{class:'sc-av'},nm?nm.trim().split(/\s+/).pop()[0].toUpperCase():'?'),h('div',{},h('div',{class:'sc-nm'},nm||'Chưa có họ tên'),h('div',{class:'sc-ch'},chip('SBD',r.sbd||'?'),chip('Lớp',st.cls||roomName(r.roomId)),chip('Mã đề',r.made||'?'),chip('Ngày sinh',st.dob)))),
     k?h('div',{class:'sc-row'},part('I',s.p1,m1),part('II',s.p2,m2),part('III',s.p3,m3),h('span',{class:'scp tot'},h('small',{},'Điểm'),h('b',{},F(s.total)),h('small',{},'/'+F(mx)))):h('div',{class:'sc-none'},'Chưa có đáp án cho mã đề '+(r.made||'?')+'. Vào Đợt kiểm tra › Đáp án, thêm mã đề này thì điểm sẽ tự hiện.'),
     h('div',{class:'muted',style:'margin-top:8px'},E.name))}
+let dtab='img',onlyWrong=false;
+/** Bảng so bài làm với đáp án đúng, cùng quy tắc chấm với phần tính điểm. */
+function answerTable(r,C,k){
+  const box=h('div',{}),abc=v=>v===true?'Đ':v===false?'S':(v||'–');
+  const one=(p,q,v,kv)=>RG({part1_answers:{},part2_answers:{},part3_answers:{},['part'+p+'_answers']:{[q]:v}},C,{part1:{},part2:{},part3:{},['part'+p]:{[q]:kv}})['p'+p]>0;
+  const secs=[];
+  for(const [p,title,n] of [[1,'Phần I',C.part1_num_questions],[2,'Phần II',C.part2_num_questions],[3,'Phần III',C.part3_num_questions]]){
+    const A=r.res['part'+p+'_answers']||{},K=(k&&k['part'+p])||{},rows=[];
+    for(let q=1;q<=n;q++){const v=A[q],kv=K[q],has=kv!==undefined&&kv!==null&&kv!=='';
+      if(p===2)for(const sub of ['a','b','c','d']){const x=v?v[sub]:null,y=kv==='*'?'*':kv?kv[sub]:undefined,hy=y!==undefined&&y!==null&&y!=='';rows.push([q+sub,abc(x),hy?(y==='*'?'mọi ý':abc(y)):'–',!hy?null:y==='*'||(x!==null&&x!==undefined&&x===y)])}
+      else rows.push([String(q),v||'–',has?(kv==='*'?'mọi đáp án':String(kv).split('|').join(' / ')):'–',has?one(p,q,v,kv):null])}
+    if(rows.length)secs.push([title,rows])}
+  const draw=()=>{box.replaceChildren(h('label',{class:'chk'},h('input',{type:'checkbox',...(onlyWrong?{checked:''}:{}),onchange:e=>{onlyWrong=e.target.checked;draw()}}),'Chỉ hiện câu sai'));
+    if(!k)box.append(h('div',{class:'box'},'Mã đề này chưa có đáp án nên chưa so được.'));
+    for(const [title,rows] of secs){const list=onlyWrong?rows.filter(x=>x[3]===false):rows,ok=rows.filter(x=>x[3]).length,all_=rows.filter(x=>x[3]!==null).length;
+      box.append(h('div',{class:'ansh'},title+(k&&all_?` · đúng ${ok}/${all_}`+(title==='Phần II'?' ý':' câu'):'')));
+      if(!list.length){box.append(h('div',{class:'muted'},'Không có câu sai.'));continue}
+      box.append(h('table',{class:'ans'},h('thead',{},h('tr',{},['Câu','Bài làm','Đáp án đúng',''].map(t=>h('th',{},t)))),h('tbody',{},list.map(([q,a,b,c])=>h('tr',{class:c===false?'no':c?'yes':''},h('td',{},q),h('td',{},a),h('td',{},b),h('td',{},c===null?'':c?'✓':'✗'))))))}};
+  draw();return box}
 async function vDetail(){if(lastOpen!==openId){editOn=false;lastOpen=openId}let r,all=[];try{all=await allBai();r=all.find(x=>x.id===openId)}catch(e){}if(!r){openId=null;return vList()}
   const delBtn=h('button',{class:'b',onclick:async()=>{if(await ask('Xoá bài này?',{ok:'Xoá'})){await delBai(r.id);openId=null;render()}}},'Xoá bài');
   try{await ready;const E=examOf(r),C=cfgOf(E),k=keyOf(r),s=RG(r.res,C,k),c=document.createElement('canvas'),T=TPL[r.tpl];
@@ -1581,12 +1614,19 @@ async function vDetail(){if(lastOpen!==openId){editOn=false;lastOpen=openId}let 
         h('div',{class:'tb'},h('button',{class:'b sm p',onclick:async()=>{r.reviewed=true;r.mod=Date.now();await putBai(r);nextReview(r.id)}},'Đúng rồi, bài tiếp'),h('button',{class:'b sm',onclick:()=>nextReview(r.id)},'Bỏ qua'))):'',
       !st.name&&!E.cropOff?h('div',{class:'box'},cropImg(r),h('button',{class:'b sm',onclick:()=>cropPick(r).catch(e=>ask('Không mở được ảnh: '+(e.message||e),{info:1}))},'Chỉnh vùng cắt')):'',
       scoreCard(r,E,C,k,s,st),
-      h('label',{class:'f'},'Lớp / phòng thi'),sel([['','(chưa chọn)'],...S.rooms.map(z=>[z.id,z.name])],r.roomId||'',async v=>{r.roomId=v;r.mod=Date.now();await putBai(r)}),
+      ...(()=>{const wide=matchMedia('(min-width:900px)').matches;if(editOn)dtab='edit';else if(wide&&dtab==='img')dtab='edit';
+        const pimg=h('div',{class:'pane pimg'},
       r.reviewed?h('div',{class:'box ok'},'Đã sửa tay / đã xem xét.'+(ws.length?' Cảnh báo ban đầu: '+ws.join('; '):'')):ws.length?h('div',{class:'box'},h('b',{},'Cần rà lại:'),ws.map(w=>h('div',{},'• '+w))):h('div',{class:'box ok'},'Không có cảnh báo'),
-      c,h('div',{class:'muted'},'Xanh: đúng · Đỏ: sai · Cam: đáp án đúng · Xanh dương: chưa có đáp án'),
+      c,h('div',{class:'muted'},'Xanh: đúng · Đỏ: sai · Cam: đáp án đúng · Xanh dương: chưa có đáp án')),
+          pans=h('div',{class:'pane pans'},answerTable(r,C,k)),
+          pedit=h('div',{class:'pane pedit'},
+      h('label',{class:'f'},'Lớp / phòng thi'),sel([['','(chưa chọn)'],...S.rooms.map(z=>[z.id,z.name])],r.roomId||'',async v=>{r.roomId=v;r.mod=Date.now();await putBai(r)}),
       h('button',{class:'b',onclick:async ev=>{const b=ev.target;try{await saveFile(('bai-'+(r.sbd||r.id)+'.pdf').replace(/[\\/:*?"<>|\s]+/g,'-'),await paperPdf([r]))}catch(e){if(e&&e.code!=='declined')ask('Không xuất được: '+(e.message||e),{info:1})}}},'Xuất PDF bài này'),
       editOn?editor(r,C,T):h('button',{class:'b p',onclick:()=>{editOn=true;render()}},'Sửa tay đáp án'),
-      r.noImg?h('div',{class:'muted'},'Ảnh phiếu của bài này đã xoá để giải phóng bộ nhớ nên không đọc lại được.'):h('button',{class:'b',onclick:async ev=>{if(r.reviewed&&!await ask('Đọc lại sẽ bỏ các chỗ bạn đã sửa tay. Tiếp tục?',{ok:'Đọc lại'}))return;ev.target.textContent='Đang đọc lại…';try{await ready;const a2=omr.bgrFromRGBA(d.data,t.width,t.height),R=omr.processOMR(a2,T,C,{},r.scaleY,r.name);a2.delete();Object.assign(r,{reviewed:false,sbd:R.sbd,made:R.made,res:{part1_answers:R.part1_answers,part2_answers:R.part2_answers,part3_answers:R.part3_answers,part3_marks:R.part3_marks,warnings:R.warnings}});r.mod=Date.now();await putBai(r)}catch(e){await ask('Lỗi: '+e.message,{info:1})}render()}},'Đọc lại bài này'),delBtn),{prev:pid?go(pid):null,next:nid?go(nid):null})}
+      r.noImg?h('div',{class:'muted'},'Ảnh phiếu của bài này đã xoá để giải phóng bộ nhớ nên không đọc lại được.'):h('button',{class:'b',onclick:async ev=>{if(r.reviewed&&!await ask('Đọc lại sẽ bỏ các chỗ bạn đã sửa tay. Tiếp tục?',{ok:'Đọc lại'}))return;ev.target.textContent='Đang đọc lại…';try{await ready;const a2=omr.bgrFromRGBA(d.data,t.width,t.height),R=omr.processOMR(a2,T,C,{},r.scaleY,r.name);a2.delete();Object.assign(r,{reviewed:false,sbd:R.sbd,made:R.made,res:{part1_answers:R.part1_answers,part2_answers:R.part2_answers,part3_answers:R.part3_answers,part3_marks:R.part3_marks,warnings:R.warnings}});r.mod=Date.now();await putBai(r)}catch(e){await ask('Lỗi: '+e.message,{info:1})}render()}},'Đọc lại bài này'),delBtn),
+          seg=h('div',{class:'seg'}),pick=t=>{dtab=t;pimg.classList.toggle('off',t!=='img');pans.classList.toggle('off',t!=='ans');pedit.classList.toggle('off',t!=='edit');[...seg.children].forEach((x,i)=>x.classList.toggle('on',['img','edit','ans'][i]===t))};
+        seg.style.gridTemplateColumns=wide?'1fr 1fr':'1fr 1fr 1fr';seg.append(h('button',{class:'timg',onclick:()=>pick('img')},'Ảnh phiếu'),h('button',{onclick:()=>pick('edit')},'Sửa'),h('button',{onclick:()=>pick('ans')},'So đáp án'));pick(dtab);
+        return[seg,pimg,pedit,pans]})()),{prev:pid?go(pid):null,next:nid?go(nid):null})}
   catch(e){return h('div',{},h('button',{class:'b sm',onclick:()=>{openId=null;editOn=false;render()}},'‹ Danh sách'),h('div',{class:'box bad'},/Blob|ImageBitmap|decode/i.test(e.message||e)?'Ảnh phiếu của bài này không đọc được nữa (iPhone hoặc trình duyệt trong Zalo đã làm hỏng dữ liệu ảnh đã lưu). Điểm và đáp án vẫn còn ở dưới. Hãy mở app bằng Safari, không mở qua Zalo.':'Không mở được chi tiết bài này ('+(e.message||e)+').'),(()=>{try{const E=examOf(r),k=keyOf(r),s2=RG(r.res,cfgOf(E),k);return h('div',{class:'box'},h('div',{},`SBD ${r.sbd||'?'} · Mã đề ${r.made||'?'}`),h('div',{class:'big'},k?fmt(s2.total)+' điểm':'Chưa có đáp án'))}catch(x){return ''}})(),delBtn)}}
 // ---- tab Đáp án
 let curMade=null;
@@ -1808,7 +1848,7 @@ async function vManage(){
   const root=h('div',{},back());
   if(mg.v==='rooms'){root.append(h('div',{class:'ph',style:'border:0;margin-top:8px'},'Lớp / phòng thi'));
   if(!S.rooms.length)root.append(h('div',{class:'muted'},'Chưa có lớp hoặc phòng nào.'));
-  S.rooms.forEach(z=>root.append(row(z.name,(z.students||[]).length+' học sinh',()=>go('room',z.id))));
+  S.rooms.forEach(z=>{const n=(z.students||[]).length;root.append(h('button',{class:'mrow',onclick:()=>{go('room',z.id);$('#main').scrollTop=0}},h('span',{},'🏫'),h('div',{},z.name,h('small',{class:n?'':'warn'},n?n+' học sinh':'⚠ Chưa có học sinh'))))});
   root.append(h('button',{class:'b',onclick:async()=>{const n=await ask('Tên lớp / phòng thi mới',{input:'',ph:'vd: 12A3 hoặc Phòng 05'});if(n){const z={id:uid(),name:n,students:[]};S.rooms.push(z);S.curRoom=z.id;await saveS();go('room',z.id)}}},'+ Thêm lớp / phòng thi'));return root}
   root.append(h('div',{class:'ph',style:'border:0;margin-top:8px'},'Đợt kiểm tra'));
   if(!S.rooms.find(z=>z.id===mgRoomF))mgRoomF='';
