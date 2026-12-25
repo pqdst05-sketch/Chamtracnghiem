@@ -1281,8 +1281,9 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const dflt=n=>{const T=TPL[n];return{n1:Math.min(12,T.phan1.num_questions),n2:Math.min(4,T.phan2.num_questions),n3:T.phan3.num_questions,p1:0.25,p2:1,p3:0.5,m2:'MODE_EQUAL'}};
 const newExam=(name,tpl)=>{const d=S.def&&TPL[S.def.tpl]?S.def:null,t=d?d.tpl:tpl;return{id:uid(),name,tpl:t,cfg:d?{...dflt(t),...d.cfg}:dflt(t),keys:{},rooms:[]}};
 function norm(){if(!S.exams){const t=S.tpl||'untclass_18',e=newExam('Đợt kiểm tra 1',t);e.id='e1';Object.assign(e.cfg,(S.cfg||{})[t]||{});e.keys=(S.keys||{})[t]||{};S.exams=[e];S.curExam='e1'}
-  delete S.keys;delete S.cfg;delete S.tpl;S.tpls=S.tpls||{};Object.assign(TPL,S.tpls);S.rooms=S.rooms||[];S.exams.forEach(e=>e.rooms=e.rooms||[]);if(!S.exams.length)S.exams.push(newExam('Đợt kiểm tra 1','untclass_18'));if(!S.exams.find(e=>e.id===S.curExam))S.curExam=S.exams[0].id;S.curRoom=S.curRoom||''}
-const ex=()=>S.exams.find(e=>e.id===S.curExam),examOf=r=>S.exams.find(e=>e.id===(r.examId||'e1'))||S.exams[0];
+  delete S.keys;delete S.cfg;delete S.tpl;S.tpls=S.tpls||{};Object.assign(TPL,S.tpls);S.rooms=S.rooms||[];S.exams.forEach(e=>e.rooms=e.rooms||[]);if(!S.exams.find(e=>e.id===S.curExam))S.curExam=S.exams.length?S.exams[0].id:'';S.curRoom=S.curRoom||''}
+const noEx=()=>({id:'',name:'Chưa có đợt kiểm tra',tpl:'untclass_18',cfg:dflt('untclass_18'),keys:{},rooms:[]});
+const ex=()=>S.exams.find(e=>e.id===S.curExam)||noEx(),examOf=r=>S.exams.find(e=>e.id===(r.examId||'e1'))||S.exams[0]||noEx();
 const roomName=id=>(S.rooms.find(x=>x.id===id)||{}).name||'—';
 const cfgOf=e=>{const T=TPL[e.tpl],c=Object.assign(dflt(e.tpl),e.cfg);return Object.assign(OMR.defaultConfig(),{part1_num_questions:c.n1,part2_num_questions:c.n2,part3_num_questions:c.n3,sbd_digits:T.sbd.cols,made_digits:T.made.cols,part1_score_per_question:c.p1,part2_mode:c.m2,part2_max_score_per_question:c.p2,part3_score_per_question:c.p3})};
 const keyOf=r=>examOf(r).keys[r.made]||null;
@@ -1386,7 +1387,7 @@ async function loadSeen(E){let recs=[];try{recs=(await allBai()).filter(x=>x.exa
 function progOf(E,rf){if(!(seenC&&seenC.id===E.id))return null;const roster=Object.values(stuMap(E,rf)),set=seenC.set;if(!roster.length)return{done:set.size,total:0,missing:[],extra:0};
   let done=0;const missing=[],keys=new Set();roster.forEach(st=>{const k=nk(st.sbd);keys.add(k);set.has(k)?done++:missing.push(st)});let extra=0;set.forEach((room,k)=>{if((!rf||room===rf)&&k&&!/\?/.test(k)&&!keys.has(k))extra++});return{done,total:roster.length,missing,extra}}
 // ---- các màn hình
-function vCap(){let E=ex();const rf=S.curRoom,exs=S.exams.filter(e=>!rf||!(e.rooms&&e.rooms.length)||e.rooms.includes(rf));if(rf&&exs.length&&!exs.some(e=>e.id===E.id)){S.curExam=exs[0].id;E=ex()}
+function vCap(){if(!S.exams.length)return h('div',{},h('div',{class:'box'},h('b',{},'Chưa có đợt kiểm tra'),h('div',{class:'muted'},'Tạo một đợt để nhập đáp án rồi chấm bài.')),h('button',{class:'b p',onclick:()=>openList('exams')},'Tạo đợt kiểm tra'));let E=ex();const rf=S.curRoom,exs=S.exams.filter(e=>!rf||!(e.rooms&&e.rooms.length)||e.rooms.includes(rf));if(rf&&exs.length&&!exs.some(e=>e.id===E.id)){S.curExam=exs[0].id;E=ex()}
   if(!(seenC&&seenC.id===E.id)&&!seenLoading){seenLoading=true;const E0=E;loadSeen(E0).catch(()=>{seenC={id:E0.id,set:new Map()}}).finally(()=>{seenLoading=false;if(tab==='cap')render()})}
   const pg=progOf(E,rf),pcard=pg?h('div',{class:'box'},h('b',{},pg.total?`Tiến độ ${rf?roomName(rf):'tất cả các lớp'}: ${pg.done} / ${pg.total} học sinh`:`Đã chấm ${pg.done} bài trong đợt này`),
     pg.total?h('div',{style:'height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0'},h('div',{style:`height:100%;width:${Math.round(100*pg.done/pg.total)}%;background:var(--tc)`})):'',
@@ -1486,7 +1487,8 @@ async function doExport(all,Ex,roster0,o,btn,recs){
   btn.textContent=old}
 async function vList(){if(!S.exams.find(e=>e.id===fE))fE=S.curExam;if(fR&&!S.rooms.find(z=>z.id===fR))fR='';
   const exsF=S.exams.filter(e=>!fR||!(e.rooms&&e.rooms.length)||e.rooms.includes(fR));if(fR&&exsF.length&&!exsF.some(e=>e.id===fE))fE=exsF[0].id;
-  const Ex=S.exams.find(e=>e.id===fE),all=(await allBai().catch(()=>[])).filter(r=>examOf(r).id===fE),rows=sortBai(all.filter(r=>!fR||r.roomId===fR));
+  if(!S.exams.length)return h('div',{},h('p',{class:'muted'},'Chưa có đợt kiểm tra nào.'),h('button',{class:'b p',onclick:()=>openList('exams')},'Tạo đợt kiểm tra'));
+  const Ex=S.exams.find(e=>e.id===fE)||ex(),all=(await allBai().catch(()=>[])).filter(r=>examOf(r).id===fE),rows=sortBai(all.filter(r=>!fR||r.roomId===fR));
   const itemsAll=all.map(itemOf),items=rows.map(itemOf);listOrder=items.map(x=>x.id);const roster=Object.values(stuMap(Ex,fR)),max=OMR.maxTotalScore(cfgOf(Ex)),hasRoster=roster.length>0;
   items.forEach(x=>{x.unknown=hasRoster&&!BAI.bad(x.sbd)&&!x.name});const st=BAI.calc(items,{max,roster}),dupSet=new Set(st.dup.map(d=>BAI.nk(d.sbd)));
   const badRead=x=>BAI.bad(x.sbd)||BAI.bad(x.made),tg=(p,l,c)=>{p.push(h('span',{class:'tag '+c},l))};
@@ -1796,7 +1798,7 @@ function examHead(E){const bs=(l,f)=>h('button',{class:'b sm',onclick:f},l);
     h('label',{class:'f'},'Lớp / phòng thi tham gia'),S.rooms.length?h('div',{},S.rooms.map(z=>{const on=(E.rooms||[]).includes(z.id),b=h('button',{class:'ch'+(on?' on':''),style:'min-width:auto;padding:7px 14px;margin:0 6px 6px 0',onclick:()=>{E.rooms=E.rooms||[];const i=E.rooms.indexOf(z.id);i<0?E.rooms.push(z.id):E.rooms.splice(i,1);b.classList.toggle('on',i<0);saveS()}},z.name);return b})):h('div',{class:'muted'},'Chưa có lớp/phòng. Vào Lớp học để thêm.'),
     h('div',{class:'muted'},'Không chọn lớp nào = áp dụng cho tất cả lớp/phòng.'),
     h('div',{style:'margin-top:6px'},bs('Nhân bản đợt sang lớp khác',()=>cloneExam(E,E.rooms||[])),
-      bs('Xoá đợt',async()=>{if(S.exams.length<2)return ask('Phải còn ít nhất một đợt kiểm tra.',{info:1});const bsx=(await allBai()).filter(r=>examOf(r).id===E.id);if(await ask(`Xoá đợt "${E.name}" cùng ${bsx.length} bài đã chấm?`,{ok:'Xoá hết'})){for(const r of bsx)await delBai(r.id);S.exams=S.exams.filter(x=>x.id!==E.id);norm();await saveS();go('exams')}})),
+      bs('Xoá đợt',async()=>{const bsx=(await allBai()).filter(r=>examOf(r).id===E.id);if(await ask(`Xoá đợt "${E.name}" cùng ${bsx.length} bài đã chấm?`,{ok:'Xoá hết'})){for(const r of bsx)await delBai(r.id);S.exams=S.exams.filter(x=>x.id!==E.id);norm();await saveS();go('exams')}})),
     h('div',{class:'ph'},'Phiếu và đáp án')]}
 let roomTab='ex';
 function vRoom(z){z.students=z.students||[];let pend=null;const nEx=S.exams.filter(e=>!(e.rooms&&e.rooms.length)||e.rooms.includes(z.id)).length;
@@ -2180,10 +2182,16 @@ function sheetMenu(){const used=new Set(S.exams.map(e=>e.tpl)),cust=Object.keys(
   return h('div',{},h('div',{class:'ph',style:'border:0;margin-top:4px'},'Thiết kế mẫu phiếu'),h('div',{class:'muted'},'Dùng khi bạn có phiếu riêng. Có hai cách:'),
     h('button',{class:'b p',style:'--tc:#7a4fd0',onclick:()=>{gd.v='new';render()}},'Tạo mẫu phiếu mới (in ra giấy)'),h('div',{class:'muted'},'Nhập số chữ số SBD, mã đề và số câu từng phần. App tự dàn phiếu theo khổ giấy và cho tải PDF để in.'),
     h('button',{class:'b',style:'--tc:#0e9aa7',onclick:()=>{gd.v='photo';render()}},'Tạo mẫu từ ảnh phiếu có sẵn'),h('div',{class:'muted'},'Chụp một phiếu đã có (trắng hoặc đã tô), chạm đánh dấu các khối ô tô, app tự dựng lưới đọc.'),
-    h('div',{class:'ph'},'Mẫu có sẵn'),Object.keys(TPL).filter(id=>!(S.tpls||{})[id]&&!TPL[id].hidden).map(id=>h('div',{class:'it',style:'cursor:default'},h('div',{},h('div',{class:'n'},TPL[id].display_name),h('div',{class:'s'},tplInfo(TPL[id]))),h('button',{class:'b sm',style:'margin:0 0 0 auto;--tc:#1f8a5b',onclick:()=>viewTpl(TPL[id])},'Xem'),TPL[id].meta&&(TPL[id].meta.gen||TPL[id].meta.thumb)?h('button',{class:'b sm',style:'margin:0 0 0 6px;--tc:#1d6fe0;white-space:nowrap',onclick:()=>gPdf(TPL[id])},'Tải PDF'):'')),
+    h('div',{class:'ph'},'Mẫu có sẵn'),Object.keys(TPL).filter(id=>!(S.tpls||{})[id]&&!TPL[id].hidden).map(id=>h('div',{class:'it',style:'cursor:default'},h('div',{},h('div',{class:'n'},TPL[id].display_name),h('div',{class:'s'},tplInfo(TPL[id]))),h('button',{class:'b sm',style:'margin:0 0 0 auto;--tc:#1f8a5b',onclick:()=>viewTpl(TPL[id])},'Xem'),TPL[id].meta&&(TPL[id].meta.gen||TPL[id].meta.thumb)?h('button',{class:'b sm',style:'margin:0 0 0 6px;--tc:#1d6fe0;white-space:nowrap',onclick:e=>PHIEU_GOC[id]?taiPhieu(id,e.target):gPdf(TPL[id])},'Tải phiếu'):'')),
     cust.length?h('div',{},h('div',{class:'ph'},'Mẫu của bạn'),cust.map(id=>{const t=S.tpls[id];return h('div',{class:'it',style:'cursor:default'},h('div',{},h('div',{class:'n'},t.display_name),h('div',{class:'s'},t.description||'')),h('div',{style:'margin-left:auto;display:flex;gap:6px'},
       h('button',{class:'b sm',style:'margin:0;--tc:#1f8a5b',onclick:()=>viewTpl(t)},'Xem'),t.meta&&t.meta.gen?h('button',{class:'b sm',style:'margin:0;--tc:#1d6fe0',onclick:()=>gPdf(t)},'In PDF'):'',
       h('button',{class:'b sm',style:'margin:0',onclick:async()=>{if(used.has(id))return ask('Mẫu này đang được dùng trong một đợt kiểm tra nên chưa xoá được.',{info:1});if(await ask(`Xoá mẫu "${t.display_name}"?`,{ok:'Xoá'})){delete S.tpls[id];delete TPL[id];await saveS();render()}}},'Xoá')))})):'')}
+/** File phiếu gốc để in (thư mục lib/phieu). */
+const PHIEU_GOC={untclass_18:'Phieu_UnT_18-4-6',bgd_2025_cv1239:'Phieu_BGD_2025_40-8-6',unt_thpt_2025:'Phieu_UnT_THPT_2025_40-8-6',phieu_pqd_24_0_4:'Phieu_PQD_24-0-4'};
+async function taiPhieu(id,btn){const t=btn.textContent;btn.disabled=true;btn.textContent='Đang tải…';
+  try{const got=()=>(window.PHIEU_PDF||{})[id];if(!got())await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='./lib/phieu/'+id+'.js';sc.onload=ok;sc.onerror=()=>{sc.remove();no(Error('Không tải được file phiếu (cần mạng lần đầu).'))};document.head.appendChild(sc)});
+    await saveFile(PHIEU_GOC[id]+'.pdf',Uint8Array.from(atob(got()),c=>c.charCodeAt(0)))}catch(e){if(!e||e.code!=='declined')await ask('Không tải được: '+(e&&e.message||e),{info:1})}
+  btn.disabled=false;btn.textContent=t}
 /** Mẫu dạng ảnh: đặt ảnh phiếu vào giữa trang và vẽ lại đủ 4 ô đen ở góc (ảnh mẫu chỉ còn một phần ô). */
 const ANCHOR_HALF={untclass_18:16,bgd_2025_cv1239:12,unt_thpt_2025:23};
 async function photoPdf(t){const im=new Image();im.src=t.meta.thumb;await im.decode();const [cw,ch]=t.canonical_size,id=Object.keys(TPL).find(k=>TPL[k]===t),a=ANCHOR_HALF[id]||14,m=a+4;
