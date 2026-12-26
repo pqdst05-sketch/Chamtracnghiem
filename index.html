@@ -164,6 +164,31 @@ table.ans{width:100%;border-collapse:collapse;font-size:15px;text-align:center}
 .mgrid .mrow span{background:var(--mc)}.mgrid .mrow>div{min-width:0;width:100%}.mgrid .mrow small{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .mgrid .mrow:last-child:nth-child(odd){grid-column:1/-1}
 @media (min-width:900px){.mgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.mgrid .mrow:last-child:nth-child(odd){grid-column:auto}}
+/* trang chủ: cùng kiểu thẻ với menu trong đợt kiểm tra */
+.home.mgrid{gap:12px;padding:12px 2px;margin:0 auto}
+.home.mgrid .mrow{min-height:148px;justify-content:center;font-size:18px}
+.home.mgrid .mrow span{width:60px;height:60px;font-size:30px}
+.home.mgrid .mrow:last-child:nth-child(odd){grid-column:auto}
+/* chấm bài: thẻ chụp cùng kiểu trang chủ */
+.capgrid .mrow:first-child{grid-column:1/-1}
+.capgrid.mgrid .mrow:last-child:nth-child(odd){grid-column:auto}
+.seg.speed{grid-template-columns:repeat(3,1fr);position:static;margin:4px 0}
+@media (min-width:900px){.capgrid.mgrid{grid-template-columns:1fr 1fr}}
+/* thanh tiêu đề không tràn, màu theo thẻ trang chủ, nút ở Xem lại */
+#top #st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body[data-mg=exams],body[data-mg=exam]{--tc:#1f8a5b}body[data-mg=rooms],body[data-mg=room]{--tc:#0e9aa7}body[data-mg=backup]{--tc:#7b8aa3}
+.tb.tb3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tb.tb3 .b.sm{width:100%;min-height:48px;font-size:14px}
+/* tên app nhỏ lại, chữ trạng thái luôn hiện đủ */
+#top #ttl{font-size:17px;min-width:0}
+#top #ttl::before{width:28px;height:28px;margin-right:8px;font-size:17px}
+#top #st{flex-shrink:0;max-width:46%}
+@media (max-width:360px){#top #ttl{font-size:15px}#top #ttl::before{display:none}}
+/* chấm nhiều máy: mỗi bước một màu */
+.mstep{--mc:#1d6fe0;margin-top:10px;padding:10px 12px 12px;text-align:left;border-radius:16px;border:1.5px solid color-mix(in srgb,var(--mc) 45%,var(--line));background:color-mix(in srgb,var(--mc) 10%,var(--card))}
+.mstep>b{display:flex;align-items:center;gap:10px;margin-bottom:4px;font-size:16px}
+.mstep>b span{flex:none;width:34px;height:34px;border-radius:50%;background:var(--mc);display:flex;align-items:center;justify-content:center;font-size:17px}
+.mstep button.b{background:var(--mc);color:#fff;font-weight:700}
+.mtitle{display:inline-block;font-size:21px;font-weight:900;background:linear-gradient(90deg,#3b8cf5,#10b0b0 55%,#2fb574);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 </style></head>
 <body><div id="app"><div id="top"><span id="ttl">Chấm Trắc Nghiệm</span><small id="st">Đang tải bộ đọc…</small><button id="gear" aria-label="Cài đặt" onclick="goTab('cd')">⚙️</button></div><div id="main"></div><div id="nav" hidden><button id="back" hidden onclick="goBack()">‹ Trang chủ</button><div id="nav2"></div></div></div>
 <script>/* omr-core.js — lõi đọc phiếu trắc nghiệm bằng OpenCV.js.
@@ -1309,7 +1334,7 @@ async function loadCV(){await new Promise((ok,no)=>{const s=document.createEleme
 const netUp=()=>{const st=$('#st');if(!st)return;if(!navigator.onLine){st.textContent='Offline'}else{if(st.textContent==='Offline')st.textContent=cv?'Online':'Đang tải bộ đọc…'}};
 addEventListener('online',netUp);addEventListener('offline',netUp);
 {const st=document.getElementById('st'),paint=()=>{const t=st.textContent;st.classList.toggle('ok',t==='Online');st.classList.toggle('off',t==='Offline')};new MutationObserver(paint).observe(st,{childList:true,characterData:true,subtree:true});paint()}
-const ready=loadCV().then(c=>{cv=c;omr=OMR.create(cv);$('#st').textContent='Online';netUp();return c}).catch(e=>{$('#st').textContent=e.message;throw e});
+const ready=loadCV().then(c=>{cv=c;omr=OMR.create(cv);$('#st').textContent='Online';netUp();return c}).catch(e=>{const st=$('#st');st.textContent='⚠ Lỗi';st.style.cursor='pointer';st.onclick=()=>ask(e.message,{info:1});throw e});
 // ---- chụp & chấm
 async function toBGR(file){const bm=await createImageBitmap(file),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bm,0,0);const d=x.getImageData(0,0,c.width,c.height);bm.close&&bm.close();return omr.bgrFromRGBA(d.data,c.width,c.height)}
 const matToCanvas=(m,c)=>{const r=new cv.Mat();cv.cvtColor(m,r,cv.COLOR_BGR2RGBA);c.width=r.cols;c.height=r.rows;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.data),r.cols,r.rows),0,0);r.delete()};
@@ -1421,11 +1446,10 @@ function vCap(){if(!S.exams.length)return h('div',{},h('div',{class:'box'},h('b'
   const a=inp(true),b=inp(false);b.multiple=true;
   return h('div',{},h('label',{class:'f'},'Lớp / phòng thi'),sel([['','(chưa chọn)'],...S.rooms.map(r=>[r.id,r.name])],S.curRoom,v=>{S.curRoom=v;const f=S.exams.filter(e=>!v||!(e.rooms&&e.rooms.length)||e.rooms.includes(v));if(v&&f.length&&!f.some(e=>e.id===S.curExam))S.curExam=f[0].id;saveS();render()}),
     h('label',{class:'f'},'Đợt kiểm tra'),exs.length?sel(exs.map(e=>[e.id,e.name]),E.id,v=>{S.curExam=v;saveS();render()}):h('div',{class:'box bad'},'Lớp này chưa có đợt kiểm tra. Vào Lớp học › bấm lớp › Thêm đợt cho lớp này.'),
-    h('div',{class:'muted',style:'margin:6px 2px'},'Phiếu: '+TPL[E.tpl].display_name+' · '+Object.keys(E.keys).length+' mã đề có đáp án ',h('a',{href:'#',style:'color:var(--red);font-weight:600',onclick:ev=>{ev.preventDefault();viewTpl(TPL[E.tpl])}},'Xem mẫu phiếu')),
+    h('div',{class:'muted',style:'margin:6px 2px'},'Phiếu: '+TPL[E.tpl].display_name+' · '+Object.keys(E.keys).length+' mã đề có đáp án ',h('a',{href:'#',style:'color:var(--tc);font-weight:700',onclick:ev=>{ev.preventDefault();viewTpl(TPL[E.tpl])}},'Xem mẫu phiếu')),
+    h('div',{class:'mgrid capgrid'},...[['📷','Chụp tự động','Tự chụp khi thấy đủ 4 góc','#1d6fe0',()=>camOpen()],['📸','Camera của máy','Chụp từng phiếu','#0e9aa7',()=>a.click()],['🖼️','Ảnh hoặc PDF','Chọn nhiều file','#7b4fd0',()=>b.click()]].map(([ic,t,sub,c,f])=>h('button',{class:'mrow',style:'--mc:'+c,onclick:f},h('span',{'aria-hidden':'true'},ic),h('div',{},t,h('small',{},sub))))),a,b,
+    h('div',{class:'muted',style:'margin:8px 2px'},'Chụp thấy đủ 4 ô đen ở góc phiếu, phiếu nằm gọn trong khung hình, đủ sáng.'),
     pcard,voiceBtn('b sm'),
-    h('div',{class:'tb'},...[['fast','Chấm nhanh'],['std','Chuẩn'],['slow','Chấm chậm']].map(([k,l])=>h('button',{class:'b sm'+((S.speed||'std')===k?' p':''),onclick:async()=>{S.speed=k;applySpeed();await saveS();render()}},l))),h('div',{class:'muted'},SPEED[S.speed||'std'].note),
-    h('button',{class:'b p',onclick:()=>camOpen()},'Chụp bằng camera (tự chụp khi đủ 4 góc)'),h('button',{class:'b',onclick:()=>a.click()},'Chụp phiếu (mở camera của máy)'),h('button',{class:'b',onclick:()=>b.click()},'Chọn ảnh hoặc PDF scan từ máy (nhiều file)'),a,b,
-    h('div',{class:'muted',style:'margin-top:8px'},'Chụp thấy đủ 4 ô đen ở góc phiếu, phiếu nằm gọn trong khung hình, đủ sáng.'),
     prog?h('div',{class:'box'},h('b',{},`Đang chấm ${prog.done}/${prog.total}`),h('div',{style:'height:10px;border-radius:6px;background:var(--chip);overflow:hidden;margin:8px 0'},h('div',{style:`height:100%;width:${Math.round(100*prog.done/Math.max(1,prog.total))}%;background:var(--tc)`})),h('button',{class:'b sm',onclick:()=>{cancelScan=true;render()}},'Dừng')):'',
     failBox(),
     log.map(e=>h('div',{class:'box '+e.cls},h('b',{},e.name),h('div',{},e.msg),e.id&&!e.cancelled?h('button',{class:'b sm del',style:'width:auto;margin-top:6px',onclick:async()=>{await delBai(e.id);e.cancelled=true;e.msg='Đã huỷ bài này (không lưu).';e.cls='';render()}},'Huỷ bài này'):'')))}
@@ -1518,10 +1542,10 @@ async function vList(){if(!S.exams.find(e=>e.id===fE))fE=S.curExam;if(fR&&!S.roo
   const itemsAll=all.map(itemOf),items=rows.map(itemOf);listOrder=items.map(x=>x.id);const roster=Object.values(stuMap(Ex,fR)),max=OMR.maxTotalScore(cfgOf(Ex)),hasRoster=roster.length>0;
   items.forEach(x=>{x.unknown=hasRoster&&!BAI.bad(x.sbd)&&!x.name});const st=BAI.calc(items,{max,roster}),dupSet=new Set(st.dup.map(d=>BAI.nk(d.sbd)));
   const badRead=x=>BAI.bad(x.sbd)||BAI.bad(x.made),tg=(p,l,c)=>{p.push(h('span',{class:'tag '+c},l))};
-  const m=h('div',{},h('select',{onchange:e=>{fR=e.target.value;selIds.clear();render()}},[['','Tất cả lớp/phòng'],...S.rooms.map(r=>[r.id,r.name])].map(([v,l])=>h('option',{value:v,...(v===fR?{selected:''}:{})},l))),
-    exsF.length?h('select',{style:'margin-top:0',onchange:e=>{fE=e.target.value;selIds.clear();render()}},exsF.map(e=>h('option',{value:e.id,...(e.id===fE?{selected:''}:{})},e.name))):h('div',{class:'box bad'},'Lớp này chưa có đợt kiểm tra. Vào Lớp học, bấm lớp, chọn Thêm đợt cho lớp này.'),
+  const m=h('div',{},h('label',{class:'f'},'Lớp / phòng thi'),h('select',{onchange:e=>{fR=e.target.value;selIds.clear();render()}},[['','Tất cả lớp/phòng'],...S.rooms.map(r=>[r.id,r.name])].map(([v,l])=>h('option',{value:v,...(v===fR?{selected:''}:{})},l))),
+    h('label',{class:'f'},'Đợt kiểm tra'),exsF.length?h('select',{onchange:e=>{fE=e.target.value;selIds.clear();render()}},exsF.map(e=>h('option',{value:e.id,...(e.id===fE?{selected:''}:{})},e.name))):h('div',{class:'box bad'},'Lớp này chưa có đợt kiểm tra. Vào Lớp học, bấm lớp, chọn Thêm đợt cho lớp này.'),
     h('div',{class:'box'},`${rows.length} bài · `,st.graded?`điểm TB ${BAI.fmt(st.mean)}`:'chưa có đáp án để chấm',st.missing.length?h('div',{class:'muted'},`Chưa có bài: ${st.missing.length} học sinh`):''),
-    h('div',{class:'tb'},[['Chọn',()=>{selMode=!selMode;selIds.clear();render()},selMode],['Xuất bảng điểm',()=>{panel=panel==='export'?null:'export';exo.room=fR;render()},panel==='export'],['Chấm lại cả đợt',()=>regradeExam(Ex).catch(e=>ask('Lỗi: '+(e.message||e),{info:1})),false]].map(([l,f,on])=>h('button',{class:'b sm'+(on?' p':''),onclick:f},l))));
+    h('div',{class:'tb tb3'},[['Chọn',()=>{selMode=!selMode;selIds.clear();render()},selMode],['Xuất bảng điểm',()=>{panel=panel==='export'?null:'export';exo.room=fR;render()},panel==='export'],['Chấm lại cả đợt',()=>regradeExam(Ex).catch(e=>ask('Lỗi: '+(e.message||e),{info:1})),false]].map(([l,f,on])=>h('button',{class:'b sm'+(on?' p':''),onclick:f},l))));
   const need=items.filter((x,i)=>!rows[i].reviewed&&(badRead(x)||x.warns.some(w=>!/Không tìm thấy đáp án/.test(w))||dupSet.has(BAI.nk(x.sbd))||x.unknown)).map(x=>x.id);
   const dl=doubtList(rows,items),dg=dupGroups(all);
   if(dl.length)m.append(h('button',{class:'b p',onclick:()=>quickReview(dl).catch(e=>ask('Lỗi: '+(e.message||e),{info:1}))},`Soát nhanh câu nghi ngờ (${dl.length})`));
@@ -1531,7 +1555,7 @@ async function vList(){if(!S.exams.find(e=>e.id===fE))fE=S.curExam;if(fR&&!S.roo
     m.append(h('div',{class:'box'},h('b',{},'Xuất bảng điểm'),...sl('Định dạng','fmt',[['xlsx','Excel (.xlsx)'],['pdf','PDF bảng điểm + mỗi bài một trang (ảnh chấm, đáp án)'],['pdf0','PDF chỉ bảng điểm'],['bai','PDF từng bài (điểm + ảnh chấm)'],['drive','Ảnh đã chấm → Google Drive'],['csv','CSV'],['zip','Ảnh phiếu đã khoanh (ZIP)']]),...sl('Lớp / phòng','room',[['','Tất cả lớp/phòng'],...S.rooms.map(r=>[r.id,r.name])]),...(roster.length?sl('Danh sách xuất (Excel, PDF bảng điểm, CSV)','scope',[['done','Chỉ bài đã chấm'],['all','Đầy đủ theo danh sách lớp']]):[h('div',{class:'muted'},'Chưa có danh sách lớp nên chỉ xuất bài đã chấm.')]),h('label',{class:'chk'},h('input',{type:'checkbox',...(exo.nameImg!==false?{checked:''}:{}),onchange:e=>{exo.nameImg=e.target.checked}}),'Chèn ảnh cắt tên cho bài chưa có tên (Excel, PDF)'),...sl('Sắp xếp theo','sort',[['sbd','Số báo danh'],['made','Mã đề (rồi SBD)'],['lop','Lớp (rồi SBD)']]),ck('Tách mỗi lớp một trang / một sheet','split'),ck('Kèm thống kê','stats'),go2))}
   if(selMode){const bad=items.filter(badRead);m.append(h('div',{class:'tb'},h('button',{class:'b sm',onclick:()=>{items.forEach(x=>{if(listOrder.includes(x.id))selIds.add(x.id)});render()}},'Chọn tất cả'),h('button',{class:'b sm',onclick:()=>{selIds=new Set(bad.filter(x=>listOrder.includes(x.id)).map(x=>x.id));render()}},`Chọn bài lỗi (${bad.length})`),h('button',{class:'b sm',onclick:()=>{selIds.clear();render()}},'Bỏ chọn'),
     h('button',{class:'b sm p delsel',onclick:async()=>{if(!selIds.size)return;if(await ask(`Xoá ${selIds.size} bài đã chọn?`,{ok:'Xoá'})){for(const id of selIds)await delBai(id);selIds.clear();render()}}},`Xoá đã chọn (${selIds.size})`)))}
-  if(!rows.length)m.append(h('p',{class:'muted'},'Chưa có bài nào. Sang tab Chấm bài để chấm bài đầu tiên.'));
+  if(!rows.length)m.append(h('p',{class:'muted',style:'margin:14px 2px 0'},'Chưa có bài nào.'),h('button',{class:'b p',onclick:()=>{S.curExam=Ex.id;const R=Ex.rooms||[];if(fR)S.curRoom=fR;else if(R.length&&!R.includes(S.curRoom))S.curRoom=R.length===1?R[0]:'';saveS();goTab('cap')}},'Chấm bài ngay'));
   const cropOn=!Ex||!Ex.cropOff,noName=items.some(x=>!x.name),els=[];
   if(rows.length&&noName)m.append(h('div',{class:'croprow'},h('label',{class:'chk'},h('input',{type:'checkbox',...(cropOn?{checked:''}:{}),onchange:async e=>{Ex.cropOff=!e.target.checked;await saveS();render()}}),'Hiện ảnh họ tên cắt từ phiếu'),
     cropOn?h('button',{class:'b sm',onclick:()=>cropPick(rows[items.findIndex(x=>!x.name)]).catch(e=>ask('Không mở được ảnh: '+(e.message||e),{info:1}))},'Chỉnh vùng cắt'):''));
@@ -1710,7 +1734,7 @@ async function keyApply(txt,E){let d;try{d=JSON.parse(txt)}catch(e){}if(!d||d.v!
     for(let q=0;q<n2;q++){if(b.slice(q*4,q*4+4)==='****'){K.part2[q+1]='*';continue}const o={};'abcd'.split('').forEach((x,j)=>{const v=b[q*4+j];if(v==='1')o[x]=true;else if(v==='0')o[x]=false});if(Object.keys(o).length)K.part2[q+1]=o}
     (c||[]).forEach((v,i)=>{if(v)K.part3[i+1]=v});E.keys[code]=K});
   curMade=codes[0];await saveS();render()}
-function modal(...kids){const bg=h('div',{style:'position:fixed;inset:0;z-index:50;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px'}),box=h('div',{style:'background:var(--card);border-radius:16px;padding:16px;max-width:380px;width:100%;text-align:center'},...kids);bg.append(box);document.body.append(bg);return()=>bg.remove()}
+function modal(...kids){const bg=h('div',{style:'position:fixed;inset:0;z-index:50;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px'}),box=h('div',{style:'background:var(--card);border-radius:16px;padding:16px;max-width:380px;width:100%;max-height:100%;overflow:auto;text-align:center'},...kids);bg.append(box);document.body.append(bg);return()=>bg.remove()}
 async function showQR(E){try{await loadLib('qrcode',LU.qr);const txt=keyPack(E);qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];const q=qrcode(0,'L');q.addData(txt);q.make();
     const n=q.getModuleCount(),sc=8,m=4,c=document.createElement('canvas');c.width=c.height=(n+2*m)*sc;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#000';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))g.fillRect((x+m)*sc,(y+m)*sc,sc,sc);
     c.style.cssText='width:100%;max-width:320px;image-rendering:pixelated';const close=modal(h('b',{},E.name),c,h('div',{class:'muted'},`Đáp án ${Object.keys(E.keys).length} mã đề. Máy khác vào Đợt kiểm tra › Đáp án › ⋯ › Quét QR nhận đáp án, hoặc gửi ảnh QR này cho họ.`),
@@ -1974,11 +1998,11 @@ async function multiBox(E){let close;const rows=(await allBai()).filter(r=>examO
   const fi=h('input',{type:'file',accept:'.json,application/json',multiple:'',style:'display:none',onchange:async ev=>{const fs=[...ev.target.files];ev.target.value='';if(!fs.length)return;close();const msg=[];
     for(const f of fs){try{const r=await takePack(await f.text());msg.push(r.send?`✓ Đã nhận đợt «${r.name}»${r.isNew?'':' (cập nhật đáp án, danh sách)'}`:`✓ ${r.dev||f.name}: thêm ${r.add}, cập nhật ${r.upd}, đã có ${r.same} bài${r.isNew?` (đợt «${r.name}» chưa có trên máy này, đã thêm mới)`:''}`)}catch(e){msg.push('✗ '+f.name+': '+(e.message||e))}}
     render();await ask(msg.join('\n'),{info:1})}});
-  const step=(t,d,label,f)=>h('div',{style:'margin-top:10px;text-align:left'},h('b',{},t),h('div',{class:'muted'},d),h('button',{class:'b',onclick:f},label));
-  close=modal(h('b',{},'Chấm nhiều máy'),h('label',{class:'f',style:'display:block;text-align:left;margin-top:8px'},'Tên máy này'),name,
-    step('1. Máy chính','Nhập xong đáp án, danh sách rồi gửi file cho máy phụ.','Gửi đợt cho máy khác',send('dot')),
-    step('2. Máy phụ','Nhận file đợt, chấm bài, rồi gửi bài về máy chính.','Nộp bài (kèm ảnh)',send('nop')),
-    step('3. Nhận file','Máy phụ chọn file đợt. Máy chính chọn một hay nhiều file nộp bài.','Chọn file nhận',()=>fi.click()),fi,
+  const step=(c,ic,t,d,label,f)=>h('div',{class:'mstep',style:'--mc:'+c},h('b',{},h('span',{'aria-hidden':'true'},ic),t),h('div',{class:'muted'},d),h('button',{class:'b',onclick:f},label));
+  close=modal(h('b',{class:'mtitle'},'Chấm nhiều máy'),h('label',{class:'f',style:'display:block;text-align:left;margin-top:8px'},'Tên máy này'),name,
+    step('#1d6fe0','📤','1. Máy chính','Nhập xong đáp án, danh sách rồi gửi file cho máy phụ.','Gửi đợt cho máy khác',send('dot')),
+    step('#d2700f','📨','2. Máy phụ','Nhận file đợt, chấm bài, rồi gửi bài về máy chính.','Nộp bài (kèm ảnh)',send('nop')),
+    step('#1f8a5b','📥','3. Nhận file','Máy phụ chọn file đợt. Máy chính chọn một hay nhiều file nộp bài.','Chọn file nhận',()=>fi.click()),fi,
     rows.length?h('div',{class:'muted',style:'margin-top:8px;text-align:left'},'Bài trong đợt: '+Object.entries(by).map(([k,v])=>k+' '+v).join(' · ')):'',
     h('button',{class:'b sm',onclick:()=>close()},'Đóng'))}
 /** SheetJS không chèn được ảnh: thêm phần hình vẽ vào file xlsx (mỗi ảnh một ô cột Họ và tên). */
@@ -2209,13 +2233,13 @@ const HIC={cap:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3
   ph:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><circle cx="9.5" cy="12" r="1"/><circle cx="9.5" cy="16.5" r="1"/><path d="M12.5 12h3.5M12.5 16.5h3.5"/>',
   gd:'<path d="M12 6C10 4.5 7 4 3 4v15c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v15"/>'};
 function goTab(k){retExam=null;tab=k;openId=null;if(k==='mg')mg={v:'home'};if(k==='ph')gd.v='menu';render();$('#main').scrollTop=0}
-function vHome(){const T=[['Chấm bài','cap',HIC.cap,()=>goTab('cap')],['Đợt kiểm tra','bai',HIC.bai,()=>openList('exams')],['Lớp học','mg',HIC.mg,()=>openList('rooms')],
-    ['Mẫu phiếu','ph',HIC.ph,()=>goTab('ph')],['Sao lưu','bk',MGT[2][3],()=>openList('backup')],['Hướng dẫn','gd',HIC.gd,()=>goTab('gd')]];
+function vHome(){const T=[['📷','Chấm bài','Chụp và đọc phiếu','#1d6fe0',()=>goTab('cap')],['📝','Đợt kiểm tra','Đáp án, thống kê','#1f8a5b',()=>openList('exams')],['🏫','Lớp học','Danh sách học sinh','#0e9aa7',()=>openList('rooms')],
+    ['📄','Mẫu phiếu','Xem và tạo phiếu','#d2700f',()=>goTab('ph')],['☁️','Sao lưu','Lưu và khôi phục','#566070',()=>openList('backup')],['📖','Hướng dẫn','Cách dùng, sửa lỗi','#7b4fd0',()=>goTab('gd')]];
   const days=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null,warn=h('button',{class:'remind',hidden:'',onclick:()=>openList('backup')},days===null?'⚠ Dữ liệu chưa được sao lưu lần nào. Chạm để sao lưu.':'⚠ '+days+' ngày chưa sao lưu. Chạm để sao lưu.');
   if(days===null||days>=(S.remind||7))allBai().then(a=>{if(a.length)warn.hidden=false}).catch(()=>{});
-  return h('div',{class:'home'},warn,...T.map(([l,c,ic,f])=>{const b=h('button',{class:'tile t-'+c,onclick:f});b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg><span>'+l+'</span>';return b}))}
+  return h('div',{class:'home mgrid'},warn,...T.map(([ic,l,sub,c,f])=>h('button',{class:'mrow',style:'--mc:'+c,onclick:f},h('span',{'aria-hidden':'true'},ic),h('div',{},l,h('small',{},sub)))))}
 function openList(v){retExam=null;tab='mg';openId=null;mg={v};render();$('#main').scrollTop=0}
-async function render(){const cur=tab;document.body.dataset.tab=cur;$('#back').hidden=cur==='home'||(cur==='bai'&&!!openId)||(cur==='mg'&&(mg.v==='room'||mg.v==='exam'));$('#back').textContent=retExam?'‹ Đợt kiểm tra':'‹ Trang chủ';
+async function render(){const cur=tab;document.body.dataset.tab=cur;document.body.dataset.mg=cur==='mg'?mg.v:'';$('#back').hidden=cur==='home'||(cur==='bai'&&!!openId)||(cur==='mg'&&(mg.v==='room'||mg.v==='exam'));$('#back').textContent=retExam?'‹ Đợt kiểm tra':'‹ Trang chủ';
   const mn=$('#main');let v;try{v=await({home:vHome,cap:vCap,bai:()=>openId?vDetail():vList(),tk:vStats,cd:vSettings,mg:vManage,gd:vGuide,ph:vSheets}[cur])()}catch(e){v=h('div',{class:'box bad'},e.message)}if(cur!==tab)return;mn.replaceChildren(v);
   // đưa nút quay lại xuống thanh dưới
   const n2=$('#nav2'),b=[...mn.querySelectorAll('button')].find(x=>x.textContent.startsWith('‹'));n2.replaceChildren();
@@ -2247,7 +2271,7 @@ const previewBox=id=>{const t=TPL[id],c=tplCanvas(t,640,false);c.style.cssText='
 // ---- Hướng dẫn + thiết kế mẫu phiếu
 let gd={v:'menu'};
 const GUIDE=[
- ['Bắt đầu nhanh',['Lớp học › thêm lớp/phòng thi, rồi tải danh sách học sinh (Excel, CSV hoặc dán từ Excel). Có thể bỏ qua nếu chỉ cần chấm.','Đợt kiểm tra › thêm đợt kiểm tra, chọn lớp tham gia và phiếu, khai báo số câu và điểm từng phần (xem tổng điểm), có thể nhập đáp án từ Excel, rồi thêm mã đề và chọn đáp án (chạm từng câu hoặc bấm Nhập nhanh), xong bấm Lưu đáp án. Muốn chỉnh lại thì bấm Sửa đáp án.','Trang chủ › Chấm bài › chọn đợt và lớp, bấm Chụp bằng camera (tự chụp khi thấy đủ 4 góc và giữ yên máy, chụp liên tục nhiều phiếu; chấm xong đưa hẳn phiếu cũ ra khỏi khung rồi mới đặt phiếu kế), hoặc Chụp phiếu / Chọn ảnh hoặc PDF scan (mỗi trang một phiếu).','Đợt kiểm tra › Xem lại › xem điểm, mở từng bài kiểm tra ảnh khoanh xanh/đỏ, rồi xuất bảng điểm.']],
+ ['Bắt đầu nhanh',['Lớp học › thêm lớp/phòng thi, rồi tải danh sách học sinh (Excel, CSV hoặc dán từ Excel). Có thể bỏ qua nếu chỉ cần chấm.','Đợt kiểm tra › thêm đợt kiểm tra, chọn lớp tham gia và phiếu, khai báo số câu và điểm từng phần (xem tổng điểm), có thể nhập đáp án từ Excel, rồi thêm mã đề và chọn đáp án (chạm từng câu hoặc bấm Nhập nhanh), xong bấm Lưu đáp án. Muốn chỉnh lại thì bấm Sửa đáp án.','Trang chủ › Chấm bài › chọn đợt và lớp, bấm Chụp tự động (tự chụp khi thấy đủ 4 góc và giữ yên máy, chụp liên tục nhiều phiếu; chấm xong đưa hẳn phiếu cũ ra khỏi khung rồi mới đặt phiếu kế), hoặc Camera của máy / Ảnh hoặc PDF (mỗi trang một phiếu).','Đợt kiểm tra › Xem lại › xem điểm, mở từng bài kiểm tra ảnh khoanh xanh/đỏ, rồi xuất bảng điểm.']],
  ['Chụp phiếu đúng cách',['Thấy đủ 4 ô đen ở bốn góc phiếu, phiếu nằm gọn trong khung hình.','Đặt phiếu phẳng trên mặt bàn, chụp thẳng từ trên xuống, tránh bóng của tay và điện thoại.','Ánh sáng đều, ưu tiên ánh sáng ban ngày hoặc đèn trắng. Đèn vàng/xanh làm ảnh ám màu.','Nếu thiếu góc, app sẽ báo thiếu góc nào và không chấm. Hãy chụp lại, lùi máy ra một chút.']],
  ['Xem kết quả và sửa',['Bài có nhãn "cần rà" là bài có ô tô mờ hoặc tô nhiều đáp án. Mở bài, đối chiếu ảnh khoanh, rồi bấm Sửa tay đáp án nếu app đọc sai (sửa cả SBD, mã đề, từng câu). Sửa xong, bài hết nhãn cần rà.','Nhãn "lỗi đọc" là không đọc được SBD hoặc mã đề: chụp lại rồi xoá bài lỗi.','Trong Xem lại có ô tìm theo SBD, mã đề, tên và ô sắp xếp theo mới chấm, SBD hoặc mã đề. Trên máy tính, dùng phím ← → để chuyển bài.','Nút Đọc lại bài này dùng khi bạn vừa đổi cài đặt. Điểm tự tính lại khi bạn sửa đáp án.','Xoá nhiều bài: Đợt kiểm tra › Xem lại › Chọn › Chọn bài lỗi › Xoá đã chọn.']],
  ['Danh sách học sinh',['Mỗi dòng gồm SBD (số từ 3 chữ số) và Họ và tên. Lớp và Ngày sinh không bắt buộc.','Nên có dòng tiêu đề: SBD | Họ và tên | Lớp | Ngày sinh. Họ đệm và Tên ở hai cột riêng vẫn được ghép.','Lớp học › mở lớp › Học sinh: bấm + Thêm để nạp danh sách, trong + Thêm có nút tải mẫu danh sách (Excel). CSV từ Excel nên lưu dạng "CSV UTF-8" để không lỗi dấu tiếng Việt.']],
@@ -2259,7 +2283,7 @@ const GUIDE=[
  ['Lỗi thường gặp',['"Thiếu góc …": một ô đen bị che hoặc cắt khỏi ảnh. Chụp lại.','Đọc sai hàng loạt: ảnh ám màu hoặc quá tối. Chụp lại nơi đủ sáng.','"Chưa có đáp án mã đề": vào đợt kiểm tra, thêm mã đề đó và nhập đáp án; điểm tự cập nhật.','Mở lần đầu hơi lâu vì tải bộ đọc ảnh (khoảng 13 MB), cần mạng.']],['Đề sai, đổi đáp án, phiếu scan ngược',['Đợt kiểm tra › Đáp án › bấm Sửa đáp án › Phần I: chạm nhiều chữ cái để chấp nhận nhiều đáp án đúng (ví dụ A và B). Chạm ★ để hủy câu, cho điểm tất cả học sinh.','Phần III: nhiều đáp án đúng ngăn cách bằng dấu |, ví dụ 19,3|19,30. Gõ * để hủy câu.','Sửa đáp án xong, Đợt kiểm tra › Xem lại › Chấm lại cả đợt để xem bao nhiêu bài tăng hoặc giảm điểm rồi cập nhật.','Phiếu scan hoặc chụp bị đặt ngược 180° hoặc quay ngang 90° được tự xoay, kết quả chấm ghi chú "đã tự xoay phiếu".','Bật 🔊 Đọc điểm ở màn Chấm bài hoặc trong màn camera để máy đọc tên và điểm sau mỗi lần chấm (cần điện thoại có giọng đọc tiếng Việt).','Nút Huỷ bài vừa chấm hiện ngay sau mỗi lần chụp. Ảnh quá mờ hoặc thiếu sáng được cảnh báo, các bài đó nằm trong Soát bài nghi ngờ.']]];
 const vGuide=async()=>gMenu();
 const vSheets=async()=>gd.v==='new'?gNew():gd.v==='photo'?gPhoto():sheetMenu();
-const GCOL=[['#1d6fe0','🚀'],['#0e9aa7','📷'],['#1f8a5b','✅'],['#7a4fd0','👥'],['#e07a1d','📊'],['#a8741a','💾'],['#c0392b','⚠️'],['#b5307a','🛠️'],['#0e7490','🪪'],['#2563eb','🔁'],['#4b5563','⚙️']],TABC={'Chấm bài':'#1d6fe0','Bài':'#1f8a5b','Quản lý':'#10b0b0','Hướng dẫn':'#7a4fd0'};
+const GCOL=[['#1d6fe0','🚀'],['#0e9aa7','📷'],['#1f8a5b','✅'],['#7a4fd0','👥'],['#e07a1d','📊'],['#a8741a','💾'],['#c0392b','⚠️'],['#b5307a','🛠️'],['#0e7490','🪪'],['#2563eb','🔁'],['#7b8aa3','⚙️']],TABC={'Chấm bài':'#1d6fe0','Bài':'#1f8a5b','Quản lý':'#10b0b0','Hướng dẫn':'#7a4fd0'};
 const RICH=/(Tab )(Quản lý|Chấm bài|Bài|Hướng dẫn)|(Quản lý|Chấm bài|Bài)(?= ›)|(› )([^›:,.;()]+)|"([^"]+)"|(Chụp lại|chụp lại|không chấm|mất bài|bài, danh sách và đáp án)|(Sửa tay đáp án|Đọc lại bài này|Chụp bằng camera|Chụp phiếu|Chọn ảnh có sẵn|Xuất bảng điểm|Thống kê|Chọn bài lỗi|Xoá đã chọn|Sao lưu và khôi phục|Khôi phục|Excel|CSV UTF-8|SBD|4 góc|4 ô đen)/g;
 function rich(t){const out=[];let i=0,m;RICH.lastIndex=0;while((m=RICH.exec(t))){if(m.index>i)out.push(t.slice(i,m.index));
   if(m[2])out.push(m[1],h('span',{class:'tn',style:'color:'+TABC[m[2]]},m[2]));else if(m[3])out.push(h('span',{class:'tn',style:'color:'+TABC[m[3]]},m[3]));
