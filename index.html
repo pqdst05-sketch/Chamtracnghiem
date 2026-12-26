@@ -148,6 +148,22 @@ table.ans{width:100%;border-collapse:collapse;font-size:15px;text-align:center}
 .qr.p2{display:grid;grid-template-columns:auto auto auto;justify-content:start;align-items:center;column-gap:14px;row-gap:8px}
 .qr.p2>span:first-child{grid-column:1;grid-row:1/span 2;align-self:center}.qr.p2 .sub{margin:0;white-space:nowrap}.qr.p2 .why{display:block;max-width:80px}
 .savebar{position:sticky;bottom:-16px;display:flex;flex-wrap:wrap-reverse;gap:8px;background:var(--card,#fff);padding:8px;margin:0 -8px;border:1.5px solid var(--line);border-radius:12px;z-index:3;box-shadow:0 -4px 12px #0002}.savebar .b{margin:0;flex:1;width:auto}.savebar .muted{width:100%;order:9}.savebar .muted:empty{display:none}.savebar[hidden],.savebar .b[hidden]{display:none}
+.sc-crop{display:flex;align-items:center;gap:6px;margin-bottom:6px}.sc-crop .namecrop{margin:0;flex:1;min-width:0;max-height:64px}
+.sc-crop button{flex:none;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:inherit;cursor:pointer;padding:0}
+.failbox .fail{display:flex;gap:10px;margin:10px 0;text-align:left}.failbox .fail>img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex:none;cursor:zoom-in}
+.failbox .fail>div{min-width:0}.failbox .fail .b{width:auto;margin:6px 6px 0 0}
+.mod{z-index:60!important}.qrv{position:fixed;inset:0;z-index:40;background:var(--card,#fff);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 24px}
+.qrv-in{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:8px}.qtitle{font-size:20px;font-weight:800}
+.qcrop{display:block;width:100%;max-height:46vh;object-fit:contain;border:1px solid var(--line);border-radius:10px;background:#fff}
+.qopts{display:flex;flex-wrap:wrap;gap:8px}.qopts .ch{flex:1;min-width:58px;min-height:48px;font-size:17px}.qopts input{flex:2;min-width:0;margin:0;font-size:20px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit}
+.qfoot{display:flex;gap:8px}.qfoot .b{flex:1;margin:0}
+.dups{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.dup{border:1.5px solid var(--line);border-radius:14px;padding:10px}
+.dimg{width:100%;max-height:230px;object-fit:contain;cursor:zoom-in;background:#fff;border-radius:8px}.dimg.big{max-height:none}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.mgrid .mrow{flex-direction:column;justify-content:flex-start;text-align:center;gap:8px;margin:0;padding:14px 8px;border-color:color-mix(in srgb,var(--mc) 45%,var(--line));background:color-mix(in srgb,var(--mc) 9%,var(--card,#fff))}
+.mgrid .mrow span{background:var(--mc)}.mgrid .mrow>div{min-width:0;width:100%}.mgrid .mrow small{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.mgrid .mrow:last-child:nth-child(odd){grid-column:1/-1}
+@media (min-width:900px){.mgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.mgrid .mrow:last-child:nth-child(odd){grid-column:auto}}
 </style></head>
 <body><div id="app"><div id="top"><span id="ttl">Chấm Trắc Nghiệm</span><small id="st">Đang tải bộ đọc…</small><button id="gear" aria-label="Cài đặt" onclick="goTab('cd')">⚙️</button></div><div id="main"></div><div id="nav" hidden><button id="back" hidden onclick="goBack()">‹ Trang chủ</button><div id="nav2"></div></div></div>
 <script>/* omr-core.js — lõi đọc phiếu trắc nghiệm bằng OpenCV.js.
@@ -1336,6 +1352,15 @@ async function* expand(files){
   }
 }
 let prog=null,cancelScan=false,scanning=false;const scanQ=[],tick=()=>new Promise(r=>{let d=0;const g=()=>{if(!d){d=1;r()}};requestAnimationFrame(g);setTimeout(g,60)});
+let failed=[];
+async function addFail(f,msg){try{const blob=f&&f.getContext?await new Promise(ok=>f.toBlob(ok,'image/jpeg',.8)):f;if(blob)failed.push({name:f.name||'ảnh',msg,blob,url:URL.createObjectURL(blob)})}catch(x){}}
+const dropFail=x=>{URL.revokeObjectURL(x.url);failed=failed.filter(y=>y!==x)};
+const retryFail=list=>{const fs=list.map(x=>{const f=new File([x.blob],x.name,{type:'image/jpeg'});dropFail(x);return f});scan(fs)};
+function failBox(){if(!failed.length)return'';
+  return h('div',{class:'box bad failbox'},h('b',{},`${failed.length} trang chưa chấm được`),h('div',{class:'muted'},'Danh sách này mất khi đóng app: hãy xử lý hoặc ghi lại số trang.'),
+    failed.map(x=>h('div',{class:'fail'},h('img',{src:x.url,alt:x.name,onclick:()=>{const close=modal(h('img',{src:x.url,style:'max-width:100%;max-height:72vh'}),h('button',{class:'b',onclick:()=>close()},'Đóng'))}}),
+      h('div',{},h('b',{},x.name),h('div',{class:'muted'},x.msg),h('button',{class:'b sm',onclick:()=>retryFail([x])},'Chấm lại'),h('button',{class:'b sm del',onclick:()=>{dropFail(x);render()}},'Bỏ')))),
+    failed.length>1?h('button',{class:'b',onclick:()=>retryFail([...failed])},'Chấm lại tất cả'):'')}
 async function scan(files){
   scanQ.push(...files);prog=prog||{done:0,total:0};prog.total+=files.length;if(scanning){render();return}
   scanning=true;cancelScan=false;
@@ -1345,14 +1370,14 @@ async function scan(files){
         if(cancelScan)break;
         const e={name:f.name,msg:'đang chấm…',cls:''};log.unshift(e);if(log.length>40)log.length=40;render();await tick();const t0=performance.now();
         try{const bgr=await toBGR(f),o=omr.scanImage(bgr,TPL[E.tpl],C,E.keys,detectCore,f.name);bgr.delete();
-          if(o.status!=='ok'){e.msg=o.message;e.cls='bad'}else{
+          if(o.status!=='ok'){e.msg=o.message;e.cls='bad';await addFail(f,o.message)}else{
           const c=document.createElement('canvas');matToCanvas(o.aligned,c);o.aligned.delete();
           const qI=qualityIssue(canvasQuality(c),1),blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.85)),R=o.result;if(qI.bad&&!/tilt/.test(qI.bad))R.warnings.push('Ảnh '+(qI.bad==='dark'?'thiếu sáng':'bị mờ')+', nên chụp lại nếu đọc sai');
           const dup=!/\?/.test(R.sbd)&&!!R.sbd&&seen.has(nk(R.sbd));
           const newId=await addBai({ts:Date.now(),name:f.name,examId:E.id,roomId:room,tpl:E.tpl,sbd:R.sbd,made:R.made,res:{part1_answers:R.part1_answers,part2_answers:R.part2_answers,part3_answers:R.part3_answers,part3_marks:R.part3_marks,warnings:R.warnings},scaleY:o.scaleY,img:blob});if(R.sbd)seen.set(nk(R.sbd),room);e.id=newId;c.width=c.height=0;
           const k=E.keys[R.made],sc=RG(R,C,k),real=R.warnings.filter(w=>!/Không tìm thấy đáp án/.test(w)),roster=stuMap(E,room),hasR=Object.keys(roster).length>0,stu=roster[nk(R.sbd||'')],notIn=hasR&&!stu&&!!R.sbd&&!/\?/.test(R.sbd),nm=stu?stu.name:'';
           e.msg=(nm?nm+' · ':'')+`SBD ${R.sbd||'?'} · mã đề ${R.made||'?'} · `+(k?fmt(sc.total)+' điểm':'chưa có đáp án mã đề này')+(real.length?` · ${real.length} cảnh báo`:'')+(/^\?*$/.test(R.sbd)&&/^\?*$/.test(R.made)?' — không đọc được ô tô nào, ảnh có thể ám màu hoặc quá tối, hãy chụp lại nơi đủ sáng':'');e.cls=real.length?'':'ok';if(dup){e.msg='⚠ TRÙNG SBD (đã chấm trước đó) · '+e.msg;e.cls='bad'}if(notIn){e.msg+=' · ⚠ SBD không có trong danh sách lớp';e.cls='bad'}if(!(prog&&prog.total>3))sayResult({name:nm,sbd:R.sbd,hasKey:!!k,score:sc.total,dup,notIn,review:real.length>0});lastScan={id:newId,ok:!dup&&!notIn&&!real.length&&!!k,big:(k?fmt(sc.total):'–'),name:nm,note:(nm?'':'SBD '+(R.sbd||'?'))+(nm?'SBD '+(R.sbd||'?'):'')+(dup?' · TRÙNG':notIn?' · KHÔNG CÓ TRONG LỚP':real.length?' · cần soát':'')};beep(lastScan.ok);if(o.rotated)e.msg+=' · đã tự xoay phiếu 180°';if(o.rotated90)e.msg+=' · đã tự xoay phiếu 90°';e.msg+=` · ${((performance.now()-t0)/1000).toFixed(1)} giây`}}
-        catch(err){e.msg='Lỗi: '+err.message;e.cls='bad'}
+        catch(err){e.msg='Lỗi: '+err.message;e.cls='bad';await addFail(f,e.msg)}
         if(f&&f.getContext){f.width=f.height=0}
         prog.done++;render();await tick();
       }
@@ -1402,6 +1427,7 @@ function vCap(){if(!S.exams.length)return h('div',{},h('div',{class:'box'},h('b'
     h('button',{class:'b p',onclick:()=>camOpen()},'Chụp bằng camera (tự chụp khi đủ 4 góc)'),h('button',{class:'b',onclick:()=>a.click()},'Chụp phiếu (mở camera của máy)'),h('button',{class:'b',onclick:()=>b.click()},'Chọn ảnh hoặc PDF scan từ máy (nhiều file)'),a,b,
     h('div',{class:'muted',style:'margin-top:8px'},'Chụp thấy đủ 4 ô đen ở góc phiếu, phiếu nằm gọn trong khung hình, đủ sáng.'),
     prog?h('div',{class:'box'},h('b',{},`Đang chấm ${prog.done}/${prog.total}`),h('div',{style:'height:10px;border-radius:6px;background:var(--chip);overflow:hidden;margin:8px 0'},h('div',{style:`height:100%;width:${Math.round(100*prog.done/Math.max(1,prog.total))}%;background:var(--tc)`})),h('button',{class:'b sm',onclick:()=>{cancelScan=true;render()}},'Dừng')):'',
+    failBox(),
     log.map(e=>h('div',{class:'box '+e.cls},h('b',{},e.name),h('div',{},e.msg),e.id&&!e.cancelled?h('button',{class:'b sm del',style:'width:auto;margin-top:6px',onclick:async()=>{await delBai(e.id);e.cancelled=true;e.msg='Đã huỷ bài này (không lưu).';e.cls='';render()}},'Huỷ bài này'):'')))}
 let fE=null,fR='',selMode=false,selIds=new Set(),panel=null,exo={fmt:'xlsx',room:'',scope:'done',sort:'sbd',split:false,stats:true};
 const itemOf=r=>{const E=examOf(r),k=keyOf(r),s=RG(r.res,cfgOf(E),k),st=stuOf(r),rn=roomName(r.roomId);
@@ -1497,7 +1523,9 @@ async function vList(){if(!S.exams.find(e=>e.id===fE))fE=S.curExam;if(fR&&!S.roo
     h('div',{class:'box'},`${rows.length} bài · `,st.graded?`điểm TB ${BAI.fmt(st.mean)}`:'chưa có đáp án để chấm',st.missing.length?h('div',{class:'muted'},`Chưa có bài: ${st.missing.length} học sinh`):''),
     h('div',{class:'tb'},[['Chọn',()=>{selMode=!selMode;selIds.clear();render()},selMode],['Xuất bảng điểm',()=>{panel=panel==='export'?null:'export';exo.room=fR;render()},panel==='export'],['Chấm lại cả đợt',()=>regradeExam(Ex).catch(e=>ask('Lỗi: '+(e.message||e),{info:1})),false]].map(([l,f,on])=>h('button',{class:'b sm'+(on?' p':''),onclick:f},l))));
   const need=items.filter((x,i)=>!rows[i].reviewed&&(badRead(x)||x.warns.some(w=>!/Không tìm thấy đáp án/.test(w))||dupSet.has(BAI.nk(x.sbd))||x.unknown)).map(x=>x.id);
-  if(need.length)m.append(h('button',{class:'b p',onclick:()=>{reviewQ=need;openId=need[0];render()}},`Soát bài nghi ngờ (${need.length})`));
+  const dl=doubtList(rows,items),dg=dupGroups(all);
+  if(dl.length)m.append(h('button',{class:'b p',onclick:()=>quickReview(dl).catch(e=>ask('Lỗi: '+(e.message||e),{info:1}))},`Soát nhanh câu nghi ngờ (${dl.length})`));
+  if(dg.length)m.append(h('button',{class:'b',onclick:()=>fixDups(fE).catch(e=>ask('Lỗi: '+(e.message||e),{info:1}))},`Xử lý trùng SBD (${dg.length})`));
   if(panel==='export'){const sl=(lbl,key,opts)=>[h('label',{class:'f'},lbl),h('select',{onchange:e=>{exo[key]=e.target.value}},opts.map(([v,l])=>h('option',{value:v,...(String(exo[key])===v?{selected:''}:{})},l)))],ck=(lbl,key)=>h('label',{class:'chk'},h('input',{type:'checkbox',...(exo[key]?{checked:''}:{}),onchange:e=>{exo[key]=e.target.checked}}),lbl);
     const go2=h('button',{class:'b p'},'Xuất file');go2.onclick=()=>doExport(itemsAll,Ex,roster,exo,go2,all);
     m.append(h('div',{class:'box'},h('b',{},'Xuất bảng điểm'),...sl('Định dạng','fmt',[['xlsx','Excel (.xlsx)'],['pdf','PDF bảng điểm + mỗi bài một trang (ảnh chấm, đáp án)'],['pdf0','PDF chỉ bảng điểm'],['bai','PDF từng bài (điểm + ảnh chấm)'],['drive','Ảnh đã chấm → Google Drive'],['csv','CSV'],['zip','Ảnh phiếu đã khoanh (ZIP)']]),...sl('Lớp / phòng','room',[['','Tất cả lớp/phòng'],...S.rooms.map(r=>[r.id,r.name])]),...(roster.length?sl('Danh sách xuất (Excel, PDF bảng điểm, CSV)','scope',[['done','Chỉ bài đã chấm'],['all','Đầy đủ theo danh sách lớp']]):[h('div',{class:'muted'},'Chưa có danh sách lớp nên chỉ xuất bài đã chấm.')]),h('label',{class:'chk'},h('input',{type:'checkbox',...(exo.nameImg!==false?{checked:''}:{}),onchange:e=>{exo.nameImg=e.target.checked}}),'Chèn ảnh cắt tên cho bài chưa có tên (Excel, PDF)'),...sl('Sắp xếp theo','sort',[['sbd','Số báo danh'],['made','Mã đề (rồi SBD)'],['lop','Lớp (rồi SBD)']]),ck('Tách mỗi lớp một trang / một sheet','split'),ck('Kèm thống kê','stats'),go2))}
@@ -1603,7 +1631,7 @@ function scoreCard(r,E,C,k,s,st){
   const chip=(l,v)=>v?h('span',{class:'scp'},h('small',{},l),h('b',{},v)):'';
   const part=(l,v,m)=>{const q=m?v/m:0,c=m?(q>=.8?'#1f8a5b':q>=.5?'#d58a0a':'#c0392b'):'#6b7280';return h('span',{class:'scp',style:'--c:'+c},h('small',{},l),h('b',{},F(v)),h('small',{},'/'+F(m)))};
   return h('div',{class:'scd',style:'--c:'+col},
-    h('div',{class:'sc-who'},h('div',{class:'sc-av'},nm?nm.trim().split(/\s+/).pop()[0].toUpperCase():'?'),h('div',{},h('div',{class:'sc-nm'},nm||'Chưa có họ tên'),h('div',{class:'sc-ch'},chip('SBD',r.sbd||'?'),chip('Lớp',st.cls||roomName(r.roomId)),chip('Mã đề',r.made||'?'),chip('Ngày sinh',st.dob)))),
+    h('div',{class:'sc-who'},!nm&&!E.cropOff?'':h('div',{class:'sc-av'},nm?nm.trim().split(/\s+/).pop()[0].toUpperCase():'?'),h('div',{style:'flex:1;min-width:0'},!nm&&!E.cropOff?h('div',{class:'sc-crop'},cropImg(r),h('button',{title:'Chỉnh vùng cắt','aria-label':'Chỉnh vùng cắt',onclick:()=>cropPick(r).catch(x=>ask('Không mở được ảnh: '+(x.message||x),{info:1}))},'✎')):h('div',{class:'sc-nm'},nm||'Chưa có họ tên'),h('div',{class:'sc-ch'},chip('SBD',r.sbd||'?'),chip('Lớp',st.cls||roomName(r.roomId)),chip('Mã đề',r.made||'?'),chip('Ngày sinh',st.dob)))),
     k?h('div',{class:'sc-row'},part('I',s.p1,m1),part('II',s.p2,m2),part('III',s.p3,m3),h('span',{class:'scp tot'},h('small',{},'Điểm'),h('b',{},F(s.total)),h('small',{},'/'+F(mx)))):h('div',{class:'sc-none'},'Chưa có đáp án cho mã đề '+(r.made||'?')+'. Vào Đợt kiểm tra › Đáp án, thêm mã đề này thì điểm sẽ tự hiện.'),
     h('div',{class:'muted',style:'margin-top:8px'},E.name))}
 let dtab='img',onlyWrong=false,zoomZ=1;
@@ -1653,7 +1681,6 @@ async function vDetail(){if(lastOpen!==openId){editOn=false;lastOpen=openId}let 
       ix>=0?h('div',{class:'muted',style:'text-align:center;margin-top:4px'},`Bài ${ix+1} / ${ord.length}`+(pid||nid?' · vuốt trái hoặc phải để chuyển bài':'')):'',
       reviewQ.includes(r.id)?h('div',{class:'box'},h('b',{},`Soát bài ${reviewQ.indexOf(r.id)+1}/${reviewQ.length}`),h('div',{},/\?/.test(r.sbd+r.made)?'SBD hoặc mã đề đọc không rõ':ws.length?ws.join('; '):'Kiểm tra SBD: trùng hoặc không có trong lớp'),
         h('div',{class:'tb'},h('button',{class:'b sm p',onclick:async()=>{r.reviewed=true;r.mod=Date.now();await putBai(r);nextReview(r.id)}},'Đúng rồi, bài tiếp'),h('button',{class:'b sm',onclick:()=>nextReview(r.id)},'Bỏ qua'))):'',
-      !st.name&&!E.cropOff?h('div',{class:'box'},cropImg(r),h('button',{class:'b sm',onclick:()=>cropPick(r).catch(e=>ask('Không mở được ảnh: '+(e.message||e),{info:1}))},'Chỉnh vùng cắt')):'',
       scoreCard(r,E,C,k,s,st),
       ...(()=>{const wide=matchMedia('(min-width:900px)').matches;if(editOn)dtab='edit';else if(wide&&dtab==='img')dtab='edit';
         const pimg=h('div',{class:'pane pimg'},
@@ -1841,18 +1868,19 @@ let retExam=null;
 function goBack(){const id=retExam;if(!id)return goTab('home');retExam=null;tab='mg';openId=null;mg={v:'exam',id};render()}
 function progTxt(E,all,rf){const rs=all.filter(r=>examOf(r).id===E.id&&(!rf||r.roomId===rf)),set=new Set(rs.map(r=>nk(r.sbd||''))),ro=Object.values(stuMap(E,rf)),miss=ro.filter(x=>!set.has(nk(x.sbd)));
   return{txt:ro.length?`đã chấm ${ro.length-miss.length}/${ro.length}`:`${rs.length} bài`,miss,total:ro.length}}
+const MCOL={'Đáp án':'#c77700','Chấm bài':'#1d6fe0','Xem lại':'#1f8a5b','Chưa có bài':'#c0392b','Thống kê':'#7b4fd0','Chấm nhiều máy':'#0e7490','Thiết lập đợt':'#566070'};
 async function examMenu(E){const pg=progTxt(E,await allBai().catch(()=>[]),'');const n=(await allBai().catch(()=>[])).filter(r=>examOf(r).id===E.id).length,codes=Object.values(E.keys),nk=codes.length,filled=codes.filter(k=>['part1','part2','part3'].some(p=>Object.values(k[p]||{}).some(x=>typeof x==='string'?x:Object.keys(x).length))).length;
   const names=(E.rooms||[]).map(i=>(S.rooms.find(z=>z.id===i)||{}).name).filter(Boolean).join(', ')||'Tất cả lớp';
   const leave=k=>{retExam=E.id;tab=k;openId=null;S.curExam=E.id;const R=E.rooms||[];if(R.length&&!R.includes(S.curRoom))S.curRoom=R.length===1?R[0]:'';fE=E.id;fR='';selMode=false;selIds.clear();saveS()};
-  const row=(ic,t,sub,f,warn)=>h('button',{class:'mrow',onclick:f},h('span',{},ic),h('div',{},t,h('small',{class:warn?'warn':''},sub)));
-  return h('div',{},back(),h('div',{class:'mhead'},h('b',{},E.name)),
+  const row=(ic,t,sub,f,warn)=>h('button',{class:'mrow',style:'--mc:'+MCOL[t],onclick:f},h('span',{},ic),h('div',{},t,h('small',{class:warn?'warn':''},sub)));
+  return h('div',{},back(),h('div',{class:'mhead'},h('b',{},E.name)),h('div',{class:'mgrid'},
     row('🔑','Đáp án',!nk?'⚠ Chưa nhập':filled<nk?'⚠ '+(nk-filled)+'/'+nk+' mã đề còn trống':'✓ '+nk+' mã đề',()=>{mg.sub='key';delete mg.edit;delete mg.more;delete mg.part;render();$('#main').scrollTop=0},!nk||filled<nk),
     row('📷','Chấm bài',filled?'✓ Sẵn sàng chấm':'⚠ Nên nhập đáp án trước',()=>{leave('cap');render();$('#main').scrollTop=0},!filled),
     row('📋','Xem lại',n?n+' bài · '+(pg.total?pg.txt+' học sinh':'soát và xuất điểm'):'Chưa chấm bài nào',()=>{leave('bai');panel=null;render()}),
     pg.total?row('🙋','Chưa có bài',pg.miss.length?'Còn '+pg.miss.length+' học sinh':'✓ Đã chấm đủ',()=>ask(pg.miss.length?'Chưa có bài ('+pg.miss.length+'):\n'+pg.miss.map(x=>x.sbd+' · '+(x.name||'')+(x.cls?' · '+x.cls:'')).join('\n'):'Đã chấm đủ cả lớp ✓',{info:1})):'',
     row('📊','Thống kê',n?'Điểm, phổ điểm, câu sai':'Cần có bài đã chấm',()=>{leave('tk');render();$('#main').scrollTop=0}),
     row('👥','Chấm nhiều máy','Gửi đợt, nộp bài, gom bài',()=>multiBox(E).catch(e=>ask('Lỗi: '+(e.message||e),{info:1}))),
-    row('⚙️','Thiết lập đợt',names,()=>{mg.sub='set';render()}))}
+    row('⚙️','Thiết lập đợt',names,()=>{mg.sub='set';render()})))}
 function moreBtn(el){const w=h('div',{},el);w.hidden=true;return[w,h('button',{'data-bar':'1',class:'more','aria-label':'Xoá và tuỳ chọn khác',onclick:()=>{w.hidden=!w.hidden;if(!w.hidden)w.scrollIntoView({block:'end'})}},'⋯')]}
 async function vManage(){
   if(mg.v==='room'){const z=S.rooms.find(x=>x.id===mg.id);if(z)return vRoom(z);mg={v:'home'}}
@@ -1989,6 +2017,70 @@ async function vSettings(){const all=await allBai().catch(()=>[]);S.info=S.info|
       h('div',{class:'muted'},kept?'✓ Trình duyệt đã cam kết giữ dữ liệu, không tự xoá.':'⚠ Trình duyệt có thể tự xoá dữ liệu khi máy đầy. Hãy bật giữ dữ liệu và sao lưu thường xuyên.'),
       !kept&&st.persist?h('button',{class:'b',onclick:async()=>{const ok=await st.persist().catch(()=>false);if(ok)render();else ask('Trình duyệt chưa đồng ý. Hãy cài app ra màn hình chính rồi thử lại, và vẫn nên sao lưu.',{info:1})}},'Giữ dữ liệu bền'):'',
       h('label',{class:'f'},'Nhắc sao lưu sau'),pick([['3','3 ngày'],['7','7 ngày'],['14','14 ngày'],['30','30 ngày']],String(S.remind||7),async v=>{S.remind=+v;await saveS()})))}
+// ---- soát nhanh câu nghi ngờ
+const realW=w=>!/Không tìm thấy đáp án/.test(w);
+/** Tách cảnh báo của một bài thành từng mục cần xem. */
+function doubts(r,notIn){const out=new Map(),add=(key,o,w)=>{const x=out.get(key)||{r,...o,why:[],warns:[]};if(w){x.why.push(w.replace(/^(Câu \d+[a-d]?( vị trí \d+)?|SBD|Mã đề):?\s*/,''));x.warns.push(w)}out.set(key,x)};
+  for(const w of (r.res.warnings||[]).filter(realW)){let m;
+    if(m=w.match(/^Câu (\d+)([a-d]):/))add('2.'+m[1]+m[2],{t:'p2',q:+m[1],sub:m[2]},w);
+    else if(m=w.match(/^Câu (\d+) vị trí/))add('3.'+m[1],{t:'p3',q:+m[1]},w);
+    else if(m=w.match(/^Câu (\d+):/))add('1.'+m[1],{t:'p1',q:+m[1]},w);
+    else if(/^SBD/.test(w))add('sbd',{t:'sbd'},w);else if(/^Mã đề/.test(w))add('made',{t:'made'},w);else add('img',{t:'img'},w)}
+  if(/\?/.test(r.sbd||'')||!r.sbd)add('sbd',{t:'sbd'});if(/\?/.test(r.made||'')||!r.made)add('made',{t:'made'});
+  if(notIn&&!out.has('sbd')){add('sbd',{t:'sbd'});out.get('sbd').why.push('không có trong danh sách lớp')}
+  return[...out.values()]}
+function doubtPoints(x){const r=x.r,Ts=omr.scaled(TPL[r.tpl],r.scaleY),T=TPL[r.tpl],P=[];
+  if(x.t==='p1')for(let i=0;i<4;i++)P.push(Ts.p1(x.q,i));
+  if(x.t==='p2')for(const s of 'abcd')P.push(Ts.p2(x.q,s,true),Ts.p2(x.q,s,false));
+  if(x.t==='p3')for(let c=0;c<4;c++)for(let d=0;d<10;d++)P.push(Ts.p3digit(x.q,c,d));
+  if(x.t==='sbd'||x.t==='made')for(let c=0;c<T[x.t].cols;c++)for(let d=0;d<10;d++)P.push(Ts[x.t](d,c));
+  return P.filter(Boolean)}
+async function doubtCrop(x){const bm=await createImageBitmap(x.r.img),P=doubtPoints(x);let X=0,Y=0,W=bm.width,H=bm.height;
+  if(P.length){const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),top=x.t==='p3'?95:x.t==='p2'?40:x.t==='p1'?22:60;
+    X=Math.max(0,Math.min(...xs)-55);Y=Math.max(0,Math.min(...ys)-top);W=Math.min(bm.width,Math.max(...xs)+25)-X;H=Math.min(bm.height,Math.max(...ys)+22)-Y}
+  const c=document.createElement('canvas');c.width=Math.round(W);c.height=Math.round(H);c.getContext('2d').drawImage(bm,X,Y,W,H,0,0,c.width,c.height);if(bm.close)bm.close();c.className='qcrop';return c}
+/** Ghi kết quả soát một mục: đổi giá trị (nếu có), bỏ cảnh báo tương ứng, tính lại điểm. */
+async function settle(x,val){const r=x.r,R=r.res;let changed=false;
+  if(val!==undefined){
+    if(x.t==='p1'){changed=(R.part1_answers[x.q]||null)!==val;R.part1_answers[x.q]=val}
+    else if(x.t==='p2'){const o=R.part2_answers[x.q]=R.part2_answers[x.q]||{};changed=(o[x.sub]===undefined?null:o[x.sub])!==val;o[x.sub]=val}
+    else if(x.t==='p3'){const v=String(val||'').replace(/[_\s]/g,'').replace('.',',');changed=(R.part3_answers[x.q]||'')!==v;R.part3_answers[x.q]=v;R.part3_marks=R.part3_marks||{};R.part3_marks[x.q]=omr.marksFromPart3Answer(omr.scaled(TPL[r.tpl],r.scaleY),x.q,v)}
+    else if(x.t==='sbd'||x.t==='made'){changed=r[x.t]!==val;r[x.t]=val}}
+  R.warnings=(R.warnings||[]).filter(w=>!x.warns.includes(w));
+  x.done=true;if(x.group.every(y=>y.done)){r.reviewed=true}
+  if(changed)r.edited=true;
+  const s0=RG(R,cfgOf(examOf(r)),keyOf(r));Object.assign(R,{part1_score:s0.p1,part2_score:s0.p2,part3_score:s0.p3,total_score:s0.total});
+  r.mod=Date.now();await putBai(r);seenC=null}
+function overlay(){const el=h('div',{class:'qrv'}),box=h('div',{class:'qrv-in'});el.append(box);document.body.append(el);return{box,close:()=>{el.remove();render()}}}
+async function quickReview(items){if(!omr)await ready;const ov=overlay();let i=0;
+  const show=async()=>{if(i>=items.length){ov.close();return ask(`Đã soát xong ${items.length} mục.`,{info:1})}
+    const x=items[i],r=x.r,R=r.res,next=async val=>{try{await settle(x,val);i++;await show()}catch(e){ask('Lỗi: '+(e.message||e),{info:1})}};
+    const st=stuOf(r),E=examOf(r),title=x.t==='p1'?`Phần I · Câu ${x.q}`:x.t==='p2'?`Phần II · Câu ${x.q}${x.sub})`:x.t==='p3'?`Phần III · Câu ${x.q}`:x.t==='sbd'?'Số báo danh':x.t==='made'?'Mã đề':'Ảnh phiếu';
+    const opt=(label,val,on)=>h('button',{class:'ch'+(on?' on':''),onclick:()=>next(val)},label);let ctl;
+    if(x.t==='p1'){const v=R.part1_answers[x.q];ctl=h('div',{class:'qopts'},[...'ABCD'].map(c=>opt(c,c,v===c)),opt('Bỏ trống',null,!v))}
+    else if(x.t==='p2'){const v=(R.part2_answers[x.q]||{})[x.sub];ctl=h('div',{class:'qopts'},opt('Đúng',true,v===true),opt('Sai',false,v===false),opt('Bỏ trống',null,v!==true&&v!==false))}
+    else if(x.t==='img')ctl='';
+    else{const inp=h('input',{value:String((x.t==='p3'?R.part3_answers[x.q]:r[x.t])||'').replace(/_/g,''),inputmode:x.t==='p3'?'text':'numeric'});ctl=h('div',{class:'qopts'},inp,h('button',{class:'ch on',onclick:()=>next(inp.value===inp.defaultValue?undefined:inp.value.trim())},'Ghi'))}
+    let crop;try{crop=await doubtCrop(x)}catch(e){crop=h('div',{class:'muted'},'Không mở được ảnh phiếu.')}
+    ov.box.replaceChildren(h('div',{class:'muted'},`Mục ${i+1} / ${items.length} · SBD ${r.sbd||'?'} · mã đề ${r.made||'?'}`),
+      st&&st.name?h('b',{},st.name):E.cropOff?'':cropImg(r),h('div',{class:'qtitle'},title),h('div',{class:'muted'},x.why.join('; ')||'chưa đọc được'),crop,ctl,
+      h('button',{class:'b p',onclick:()=>next()},x.t==='img'?'Đã xem, ổn':'Giữ nguyên, câu kế ›'),
+      h('div',{class:'qfoot'},h('button',{class:'b sm',onclick:()=>{ov.close();openId=r.id;dtab='img';render()}},'Mở cả bài'),h('button',{class:'b sm',onclick:()=>{i++;show()}},'Để sau'),h('button',{class:'b sm',onclick:ov.close},'Đóng')))};
+  await show()}
+function doubtList(rows,items){const out=[];rows.forEach((r,i)=>{if(r.reviewed)return;const g=doubts(r,items[i].unknown);g.forEach(x=>x.group=g);out.push(...g)});return out}
+// ---- bài trùng số báo danh
+const dupGroups=rows=>{const m=new Map();rows.forEach(r=>{if(BAI.bad(r.sbd))return;const k=nk(r.sbd);m.set(k,[...(m.get(k)||[]),r])});return[...m.values()].filter(g=>g.length>1)};
+async function fixDups(examId){const ov=overlay(),urls=[];
+  const show=async()=>{urls.splice(0).forEach(u=>URL.revokeObjectURL(u));const G=dupGroups((await allBai()).filter(r=>examOf(r).id===examId));
+    if(!G.length){ov.close();return ask('Không còn bài trùng số báo danh.',{info:1})}
+    const g=G[0];ov.box.replaceChildren(h('div',{class:'qtitle'},`Trùng SBD ${g[0].sbd}`),h('div',{class:'muted'},`${g.length} bài · còn ${G.length} số bị trùng. Chạm ảnh để phóng to.`),
+      h('div',{class:'dups'},g.map(r=>{const E=examOf(r),k=keyOf(r),sc=RG(r.res,cfgOf(E),k),u=URL.createObjectURL(r.img);urls.push(u);
+        return h('div',{class:'dup'},E.cropOff?'':cropImg(r),h('img',{src:u,class:'dimg',onclick:e=>e.target.classList.toggle('big')}),
+          h('div',{class:'muted'},`mã đề ${r.made||'?'} · ${k?fmt(sc.total)+' điểm':'chưa có đáp án'} · ${new Date(r.ts).toLocaleString('vi-VN')}${r.from?' · '+r.from:''}`),
+          h('button',{class:'b p',onclick:async()=>{if(!await ask(`Giữ bài này và xoá ${g.length-1} bài còn lại của SBD ${r.sbd}? Không thể hoàn tác.`,{ok:'Xoá bài kia'}))return;for(const o of g)if(o.id!==r.id)await delBai(o.id);seenC=null;await show()}},'Giữ bài này'),
+          h('button',{class:'b',onclick:async()=>{const v=await ask('Số báo danh đúng của bài này:',{input:r.sbd,mode:'numeric',ok:'Lưu'});if(!v||v===r.sbd)return;r.sbd=v;r.edited=true;r.mod=Date.now();await putBai(r);seenC=null;await show()}},'Sửa SBD bài này'))})),
+      h('button',{class:'b',onclick:ov.close},'Đóng'))};
+  await show()}
 function backupBox(){const days=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null;
   const run=async(withImg,ev)=>{const b=ev.target,t=b.textContent;b.textContent='Đang tạo file…';try{const d=await makeBackup(withImg);await saveFile('sao-luu-cham-trac-nghiem-'+new Date().toISOString().slice(0,10)+'.json',d);S.lastBackup=Date.now();await saveS()}catch(e){await ask('Không sao lưu được: '+(e.message||e),{info:1})}b.textContent=t;render()};
   const fi=h('input',{type:'file',accept:'.json,application/json',style:'display:none',onchange:async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;try{const txt=await f.text(),o=JSON.parse(txt);if(!o||o.v!==1)throw Error('File này không phải bản sao lưu của ứng dụng.');
