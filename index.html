@@ -189,6 +189,48 @@ body[data-mg=exams],body[data-mg=exam]{--tc:#1f8a5b}body[data-mg=rooms],body[dat
 .mstep>b span{flex:none;width:34px;height:34px;border-radius:50%;background:var(--mc);display:flex;align-items:center;justify-content:center;font-size:17px}
 .mstep button.b{background:var(--mc);color:#fff;font-weight:700}
 .mtitle{display:inline-block;font-size:21px;font-weight:900;background:linear-gradient(90deg,#3b8cf5,#10b0b0 55%,#2fb574);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+/* mẫu phiếu: mỗi mẫu một thẻ màu */
+.tcard{margin-top:10px;padding:12px;border-radius:16px;border:1.5px solid color-mix(in srgb,var(--mc) 45%,var(--line));background:color-mix(in srgb,var(--mc) 10%,var(--card))}
+.thead{display:flex;gap:12px;align-items:center;text-align:left}
+.thead>span{flex:none;width:44px;height:44px;border-radius:50%;background:var(--mc);display:flex;align-items:center;justify-content:center;font-size:21px}
+.thead>div{min-width:0}.thead b{display:block}.thead small{display:block;color:var(--mute);font-size:12.5px}
+.tbtns{display:flex;gap:8px;margin-top:10px}
+#main .tbtns button.b{flex:1;margin:0;min-height:44px;--tc:var(--mc)}
+#main .tbtns button.b.fill{background:var(--mc);color:#fff;font-weight:700}
+#main .tbtns button.b.del{flex:0 0 72px;--tc:#c0392b}
+.capgrid .mrow:first-child:nth-last-child(2){grid-column:auto}
+/* nút thêm: viên thuốc gọn, nằm giữa */
+#main button.b.addbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:auto;max-width:100%;min-height:48px;margin:16px auto 6px;padding:7px 22px 7px 8px;border:0;border-radius:999px;background:var(--tc);color:#fff;font-weight:800;box-shadow:0 6px 16px color-mix(in srgb,var(--tc) 40%,transparent)}
+#main button.b.addbtn::before{content:'+';flex:none;width:34px;height:34px;border-radius:50%;background:#fff;color:var(--tc);display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1}
+/* hộp thoại: các nút cùng một hàng */
+.dlg .drow{display:flex;gap:10px;margin-top:14px}
+.dlg .drow button.b{flex:1 1 0;width:auto;min-width:0;min-height:48px;margin:0;padding:8px 6px;border:0;border-radius:14px;font-weight:800;color:#fff}
+.dlg .drow button.b.yes{background:linear-gradient(135deg,#1d6fe0,#0e9aa7);box-shadow:0 5px 14px #1d6fe055}
+.dlg .drow button.b.yes.danger{background:linear-gradient(135deg,#e0453a,#b5307a);box-shadow:0 5px 14px #e0453a55}
+.dlg .drow button.b.alt{background:linear-gradient(135deg,#e88a1d,#c9660f)}
+.dlg .drow button.b.no{color:var(--mute);background:color-mix(in srgb,var(--mute) 16%,var(--card))}
+/* xem lại: mỗi nút một màu */
+#main .tb.tb3 button.b{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:74px;padding:8px 4px;border:0;border-radius:16px;color:#fff;font-weight:800;line-height:1.25;background:var(--mc);box-shadow:0 5px 12px color-mix(in srgb,var(--mc) 35%,transparent)}
+#main .tb.tb3 button.b::before{font-size:21px;line-height:1.1}
+#main .tb.tb3 button.b:nth-child(1){--mc:#7b4fd0}#main .tb.tb3 button.b:nth-child(1)::before{content:'☑️'}
+#main .tb.tb3 button.b:nth-child(2){--mc:#1f8a5b}#main .tb.tb3 button.b:nth-child(2)::before{content:'📊'}
+#main .tb.tb3 button.b:nth-child(3){--mc:#d2700f}#main .tb.tb3 button.b:nth-child(3)::before{content:'🔁'}
+#main button.b.gocap{background:linear-gradient(135deg,#1d6fe0,#0e9aa7);color:#fff;border:0}
+#main button.b.gocap::before{content:'📷 '}
+#main .tb.tb3 button.b.p{outline:3px solid var(--mc);outline-offset:2px}
+.capgrid .mrow:first-child:nth-last-child(4){grid-column:auto}
+/* khung xem phiếu toàn màn hình */
+.mod.viewer{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:var(--card);color:inherit}
+.vhead{display:flex;gap:10px;align-items:center;padding:10px 12px;text-align:left}
+.vhead>div{flex:1;min-width:0}.vhead b{display:block;font-size:15px}.vhead small{display:block;color:var(--mute);font-size:12px}
+.vx{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:color-mix(in srgb,var(--mute) 18%,var(--card));color:inherit;font-size:18px}
+.vstage{flex:1;min-height:0;overflow:auto;background:#5b6270;padding:8px;touch-action:pan-x pan-y}
+.vlegend{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;padding:8px 10px 0;font-size:12px}
+.vlegend[hidden]{display:none}
+.vlegend span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--mc);margin-right:5px}
+.vbar{display:flex;gap:8px;padding:10px 12px}
+.vbar button{flex:1;min-width:0;min-height:48px;border:0;border-radius:14px;background:var(--mc);color:#fff;font:inherit;font-weight:800;font-size:14px}
+.vbar button.on{outline:3px solid var(--mc);outline-offset:2px}
 </style></head>
 <body><div id="app"><div id="top"><span id="ttl">Chấm Trắc Nghiệm</span><small id="st">Đang tải bộ đọc…</small><button id="gear" aria-label="Cài đặt" onclick="goTab('cd')">⚙️</button></div><div id="main"></div><div id="nav" hidden><button id="back" hidden onclick="goBack()">‹ Trang chủ</button><div id="nav2"></div></div></div>
 <script>/* omr-core.js — lõi đọc phiếu trắc nghiệm bằng OpenCV.js.
@@ -1314,7 +1356,7 @@ let dirty=0,sync=null,seenC=null,seenLoading=false,listOrder=[];const touch=()=>
 const saveS=()=>(touch(),kvSet('S',S).catch(()=>{}));
 // ---- hộp thoại trong trang (trang đăng không có confirm/prompt/alert)
 function ask(msg,o={}){return new Promise(res=>{const inp=o.input!==undefined?h('input',{value:o.input,placeholder:o.ph||'',inputmode:o.mode||'text',maxlength:o.max||60}):null;const done=v=>{m.remove();res(v)};
-  const m=h('div',{class:'mod'},h('div',{class:'dlg'},h('div',{style:'margin-bottom:6px;white-space:pre-line'},msg),inp||'',h('button',{class:'b p',onclick:()=>done(inp?(inp.value.trim()||(o.opt?'':null)):true)},o.ok||'OK'),o.alt?h('button',{class:'b',onclick:()=>done('alt')},o.alt):'',o.info?'':h('button',{class:'b',onclick:()=>done(null)},'Huỷ')));
+  const m=h('div',{class:'mod'},h('div',{class:'dlg'},h('div',{style:'margin-bottom:6px;white-space:pre-line'},msg),inp||'',h('div',{class:'drow'},o.info?'':h('button',{class:'b no',onclick:()=>done(null)},'Huỷ'),o.alt?h('button',{class:'b alt',onclick:()=>done('alt')},o.alt):'',h('button',{class:'b yes'+(/^Xoá/.test(o.ok||'')?' danger':''),onclick:()=>done(inp?(inp.value.trim()||(o.opt?'':null)):true)},o.ok||'OK'))));
   document.body.append(m);inp&&inp.focus()})}
 // ---- đợt kiểm tra, lớp/phòng
 const RG=OMR.create({}).regrade;
@@ -1363,7 +1405,7 @@ function importBox(E,T){
     Object.assign(E.keys,keys);await saveS();render()}catch(e){ask('Không đọc được file: '+e.message,{info:1})}}});
   const sample=async()=>{await loadLib('XLSX',LU.XLSX);const C=cfgOf(E),a=[['Câu','101','102','103','104']];[C.part1_num_questions,C.part2_num_questions,C.part3_num_questions].forEach((n,p)=>{for(let q=1;q<=n;q++)a.push(['I'.repeat(p+1)+'.'+q,['A','ĐSĐS','1,5'][p],'','',''])});
     await saveTemplate('mau-dap-an.xlsx','DapAn',a,[8,12,12,12,12],[['CÁCH ĐIỀN ĐÁP ÁN'],['Dòng đầu là mã đề. Sửa 101, 102… theo mã đề của bạn, thêm hoặc xoá cột tuỳ ý.'],['Cột 101 đang có đáp án ví dụ: hãy thay bằng đáp án thật hoặc xoá cả cột.'],['Phần I: A, B, C hoặc D. Nhiều đáp án đúng ghi liền, ví dụ AC. Dấu * là chấp nhận mọi đáp án.'],['Phần II: 4 chữ Đ hoặc S theo thứ tự ý a, b, c, d, ví dụ ĐSSĐ.'],['Phần III: số, ví dụ 1,5 hoặc -2. Nhiều đáp án chấp nhận ngăn bằng dấu |.'],['Giữ nguyên cột Câu. App chỉ đọc sheet đầu tiên.']])};
-  return h('div',{},h('button',{class:'b',onclick:()=>fi.click()},'Nhập đáp án từ Excel'),h('button',{class:'b',onclick:()=>sample().catch(e=>ask('Lỗi: '+e.message,{info:1}))},'Tải mẫu đáp án (Excel)'),fi)}
+  return h('div',{},cardGrid([['📥','Nhập từ Excel','Chọn file đáp án','#1f8a5b',()=>fi.click()],['📄','Tải mẫu','File Excel để điền','#1d6fe0',()=>sample().catch(e=>ask('Lỗi: '+e.message,{info:1}))]]),fi)}
 /** Mở rộng danh sách file: mỗi trang PDF scan thành một ảnh (render từng trang để đỡ tốn bộ nhớ). */
 async function* expand(files){
   for(const f of files){
@@ -1555,7 +1597,7 @@ async function vList(){if(!S.exams.find(e=>e.id===fE))fE=S.curExam;if(fR&&!S.roo
     m.append(h('div',{class:'box'},h('b',{},'Xuất bảng điểm'),...sl('Định dạng','fmt',[['xlsx','Excel (.xlsx)'],['pdf','PDF bảng điểm + mỗi bài một trang (ảnh chấm, đáp án)'],['pdf0','PDF chỉ bảng điểm'],['bai','PDF từng bài (điểm + ảnh chấm)'],['drive','Ảnh đã chấm → Google Drive'],['csv','CSV'],['zip','Ảnh phiếu đã khoanh (ZIP)']]),...sl('Lớp / phòng','room',[['','Tất cả lớp/phòng'],...S.rooms.map(r=>[r.id,r.name])]),...(roster.length?sl('Danh sách xuất (Excel, PDF bảng điểm, CSV)','scope',[['done','Chỉ bài đã chấm'],['all','Đầy đủ theo danh sách lớp']]):[h('div',{class:'muted'},'Chưa có danh sách lớp nên chỉ xuất bài đã chấm.')]),h('label',{class:'chk'},h('input',{type:'checkbox',...(exo.nameImg!==false?{checked:''}:{}),onchange:e=>{exo.nameImg=e.target.checked}}),'Chèn ảnh cắt tên cho bài chưa có tên (Excel, PDF)'),...sl('Sắp xếp theo','sort',[['sbd','Số báo danh'],['made','Mã đề (rồi SBD)'],['lop','Lớp (rồi SBD)']]),ck('Tách mỗi lớp một trang / một sheet','split'),ck('Kèm thống kê','stats'),go2))}
   if(selMode){const bad=items.filter(badRead);m.append(h('div',{class:'tb'},h('button',{class:'b sm',onclick:()=>{items.forEach(x=>{if(listOrder.includes(x.id))selIds.add(x.id)});render()}},'Chọn tất cả'),h('button',{class:'b sm',onclick:()=>{selIds=new Set(bad.filter(x=>listOrder.includes(x.id)).map(x=>x.id));render()}},`Chọn bài lỗi (${bad.length})`),h('button',{class:'b sm',onclick:()=>{selIds.clear();render()}},'Bỏ chọn'),
     h('button',{class:'b sm p delsel',onclick:async()=>{if(!selIds.size)return;if(await ask(`Xoá ${selIds.size} bài đã chọn?`,{ok:'Xoá'})){for(const id of selIds)await delBai(id);selIds.clear();render()}}},`Xoá đã chọn (${selIds.size})`)))}
-  if(!rows.length)m.append(h('p',{class:'muted',style:'margin:14px 2px 0'},'Chưa có bài nào.'),h('button',{class:'b p',onclick:()=>{S.curExam=Ex.id;const R=Ex.rooms||[];if(fR)S.curRoom=fR;else if(R.length&&!R.includes(S.curRoom))S.curRoom=R.length===1?R[0]:'';saveS();goTab('cap')}},'Chấm bài ngay'));
+  if(!rows.length)m.append(h('p',{class:'muted',style:'margin:14px 2px 0'},'Chưa có bài nào.'),h('button',{class:'b p gocap',onclick:()=>{S.curExam=Ex.id;const R=Ex.rooms||[];if(fR)S.curRoom=fR;else if(R.length&&!R.includes(S.curRoom))S.curRoom=R.length===1?R[0]:'';saveS();goTab('cap')}},'Chấm bài ngay'));
   const cropOn=!Ex||!Ex.cropOff,noName=items.some(x=>!x.name),els=[];
   if(rows.length&&noName)m.append(h('div',{class:'croprow'},h('label',{class:'chk'},h('input',{type:'checkbox',...(cropOn?{checked:''}:{}),onchange:async e=>{Ex.cropOff=!e.target.checked;await saveS();render()}}),'Hiện ảnh họ tên cắt từ phiếu'),
     cropOn?h('button',{class:'b sm',onclick:()=>cropPick(rows[items.findIndex(x=>!x.name)]).catch(e=>ask('Không mở được ảnh: '+(e.message||e),{info:1}))},'Chỉnh vùng cắt'):''));
@@ -1778,8 +1820,8 @@ async function vExam(E){const T=TPL[E.tpl],C=E.cfg=Object.assign(dflt(E.tpl),E.c
       h('button',{class:'ch',style:'min-width:auto;padding:7px 14px;margin-bottom:6px;border-style:dashed',onclick:async()=>{const c=await ask('Nhập mã đề mới',{input:'',ph:'vd: 243',mode:'numeric',max:T.made.cols,ok:'Thêm'});if(!c)return;if(!E.keys[c])E.keys[c]={part1:{},part2:{},part3:{}};curMade=c;mg.edit=true;await saveS();render()}},'+ Thêm mã đề')));
   const qf=h('input',{type:'file',accept:'image/*',style:'display:none',onchange:async ev=>{const f=ev.target.files[0];ev.target.value='';if(f)try{await qrFromImage(f,E)}catch(e){ask('Không đọc được ảnh: '+(e.message||e),{info:1})}}}),guard=fn=>async()=>{try{await fn()}catch(e){if(e&&e.code!=='declined')ask('Lỗi: '+(e.message||e),{info:1})}};
   root.append(h('div',{class:'ph'},'4 · Chia sẻ đáp án'),
-    codes.length?h('div',{class:'tb'},h('button',{class:'b sm p',onclick:guard(()=>showQR(E))},'Hiện mã QR'),h('button',{class:'b sm',onclick:guard(()=>keysExcel(E))},'Xuất Excel đáp án')):h('div',{class:'muted'},'Thêm mã đề để chia sẻ đáp án.'),
-    h('div',{class:'tb'},h('button',{class:'b sm',onclick:guard(()=>scanQR(E))},'Quét QR nhận đáp án'),h('button',{class:'b sm',onclick:()=>qf.click()},'Nhận từ ảnh QR'),qf));
+    codes.length?'':h('div',{class:'muted'},'Thêm mã đề để chia sẻ đáp án.'),
+    cardGrid([...(codes.length?[['🔳','Hiện mã QR','Cho máy khác quét','#7b4fd0',guard(()=>showQR(E))],['📤','Xuất Excel','File đáp án','#1f8a5b',guard(()=>keysExcel(E))]]:[]),['📷','Quét mã QR','Nhận đáp án','#0e9aa7',guard(()=>scanQR(E))],['🖼️','Từ ảnh QR','Chọn ảnh đã lưu','#d2700f',()=>qf.click()]]),qf);
   if(!curMade){root.append(h('div',{class:'box'},'Chưa có mã đề nào. Bấm "+ Thêm mã đề" để nhập đáp án.'));return root}
   const K0=E.keys[curMade];K0.part1=K0.part1||{};K0.part2=K0.part2||{};K0.part3=K0.part3||{};
   const c1=h('div',{}),c2=h('div',{}),c3=h('div',{});
@@ -1875,7 +1917,7 @@ function vRoom(z){z.students=z.students||[];let pend=null;const nEx=S.exams.filt
   tabs.append(h('button',{onclick:()=>pick('ex')},'Đợt kiểm tra ('+nEx+')'),h('button',{onclick:()=>pick('st')},'Học sinh ',cnt));
   const r=h('div',{},back(),h('label',{class:'f'},'Tên lớp / phòng'),h('input',{value:z.name,onchange:e=>{const n=e.target.value.trim();if(n){z.name=n;saveS()}else e.target.value=z.name}}),
     tabs,pa=h('div',{},exl,
-    h('button',{class:'b p',onclick:async()=>{const n=await ask('Tên đợt kiểm tra mới cho lớp '+z.name,{input:'',ph:'vd: Kiểm tra giữa kỳ 1'});if(n){const e=newExam(n,ex().tpl);e.rooms=[z.id];S.exams.push(e);S.curExam=e.id;await saveS();mg={v:'exam',id:e.id,sub:'set'};render();$('#main').scrollTop=0}}},'+ Thêm đợt cho lớp này')),
+    h('button',{class:'b addbtn',onclick:async()=>{const n=await ask('Tên đợt kiểm tra mới cho lớp '+z.name,{input:'',ph:'vd: Kiểm tra giữa kỳ 1'});if(n){const e=newExam(n,ex().tpl);e.rooms=[z.id];S.exams.push(e);S.curExam=e.id;await saveS();mg={v:'exam',id:e.id,sub:'set'};render();$('#main').scrollTop=0}}},'Thêm đợt cho lớp này')),
     pb=h('div',{},h('div',{class:'bar'},q,h('button',{class:'b p',onclick:()=>open_(addP)},'+ Thêm'),h('button',{class:'b','aria-label':'Tuỳ chọn khác',onclick:()=>open_(moreP)},'⋯')),
     addP=h('div',{class:'sheet',hidden:''},h('button',{class:'b p',onclick:()=>fi.click()},'Từ file (Excel, CSV, TXT)'),h('button',{class:'b',onclick:()=>rosterTemplate().catch(e=>ask('Lỗi: '+e.message,{info:1}))},'Tải mẫu danh sách (Excel)'),fi,ta,
     h('button',{class:'b',onclick:()=>show(parseStu(ta.value))},'Đọc danh sách đã dán'),pv,
@@ -1942,7 +1984,7 @@ async function vManage(){
   if(mg.v==='rooms'){root.append(h('div',{class:'ph',style:'border:0;margin-top:8px'},'Lớp / phòng thi'));
   if(!S.rooms.length)root.append(h('div',{class:'muted'},'Chưa có lớp hoặc phòng nào.'));
   S.rooms.forEach(z=>{const n=(z.students||[]).length;root.append(h('button',{class:'mrow',onclick:()=>{go('room',z.id);$('#main').scrollTop=0}},h('span',{},'🏫'),h('div',{},z.name,h('small',{class:n?'':'warn'},n?n+' học sinh':'⚠ Chưa có học sinh'))))});
-  root.append(h('button',{class:'b',onclick:async()=>{const n=await ask('Tên lớp / phòng thi mới',{input:'',ph:'vd: 12A3 hoặc Phòng 05'});if(n){const z={id:uid(),name:n,students:[]};S.rooms.push(z);S.curRoom=z.id;await saveS();go('room',z.id)}}},'+ Thêm lớp / phòng thi'));return root}
+  root.append(h('button',{class:'b addbtn',onclick:async()=>{const n=await ask('Tên lớp / phòng thi mới',{input:'',ph:'vd: 12A3 hoặc Phòng 05'});if(n){const z={id:uid(),name:n,students:[]};S.rooms.push(z);S.curRoom=z.id;await saveS();go('room',z.id)}}},'Thêm lớp / phòng'));return root}
   root.append(h('div',{class:'ph',style:'border:0;margin-top:8px'},'Đợt kiểm tra'));
   if(!S.rooms.find(z=>z.id===mgRoomF))mgRoomF='';
   if(S.rooms.length)root.append(h('label',{class:'f'},'Xem theo lớp / phòng'),sel([['','Tất cả các đợt'],...S.rooms.map(z=>[z.id,z.name])],mgRoomF,v=>{mgRoomF=v;render()}));
@@ -1953,7 +1995,7 @@ async function vManage(){
     root.append(h('div',{class:'muted',style:'font-weight:800;margin:12px 2px 2px'},title+' · '+list.length));
     list.forEach(e=>root.append(row([examBadge(e),e.name],TPL[e.tpl].display_name+' · '+examRooms(e)+' · '+Object.keys(e.keys).length+' mã đề · '+progTxt(e,bais,mgRoomF).txt,()=>go('exam',e.id))))});
   if(!exs.length)root.append(h('div',{class:'muted',style:'margin:6px 2px'},'Chưa có đợt kiểm tra nào.'));
-  root.append(h('button',{class:'b',onclick:async()=>{const n=await ask('Tên đợt kiểm tra mới',{input:'',ph:'vd: Kiểm tra giữa kỳ 1'});if(n){const e=newExam(n,ex().tpl);if(mgRoomF)e.rooms=[mgRoomF];S.exams.push(e);S.curExam=e.id;await saveS();mg={v:'exam',id:e.id,sub:'set'};render();$('#main').scrollTop=0}}},mgRoomF?'+ Thêm đợt cho lớp '+roomName(mgRoomF):'+ Thêm đợt kiểm tra'));return root}
+  root.append(h('button',{class:'b addbtn',onclick:async()=>{const n=await ask('Tên đợt kiểm tra mới',{input:'',ph:'vd: Kiểm tra giữa kỳ 1'});if(n){const e=newExam(n,ex().tpl);if(mgRoomF)e.rooms=[mgRoomF];S.exams.push(e);S.curExam=e.id;await saveS();mg={v:'exam',id:e.id,sub:'set'};render();$('#main').scrollTop=0}}},mgRoomF?'Thêm đợt cho '+roomName(mgRoomF):'Thêm đợt kiểm tra'));return root}
 // ---- lưu file (trang Claude dùng khả năng downloads; bản độc lập dùng liên kết tải)
 async function saveFile(name,data){
   try{if(window.claude&&claude.use){const d=await claude.use('downloads');if(d){await d.save({filename:name,data});return}}}catch(e){if(e&&e.code==='declined')return;throw e}
@@ -2105,14 +2147,15 @@ async function fixDups(examId){const ov=overlay(),urls=[];
           h('button',{class:'b',onclick:async()=>{const v=await ask('Số báo danh đúng của bài này:',{input:r.sbd,mode:'numeric',ok:'Lưu'});if(!v||v===r.sbd)return;r.sbd=v;r.edited=true;r.mod=Date.now();await putBai(r);seenC=null;await show()}},'Sửa SBD bài này'))})),
       h('button',{class:'b',onclick:ov.close},'Đóng'))};
   await show()}
+const cardGrid=L=>h('div',{class:'mgrid capgrid'},...L.map(([ic,t,sub,c,f])=>h('button',{class:'mrow',style:'--mc:'+c,onclick:f},h('span',{'aria-hidden':'true'},ic),h('div',{},h('b',{},t),h('small',{},sub)))));
 function backupBox(){const days=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null;
-  const run=async(withImg,ev)=>{const b=ev.target,t=b.textContent;b.textContent='Đang tạo file…';try{const d=await makeBackup(withImg);await saveFile('sao-luu-cham-trac-nghiem-'+new Date().toISOString().slice(0,10)+'.json',d);S.lastBackup=Date.now();await saveS()}catch(e){await ask('Không sao lưu được: '+(e.message||e),{info:1})}b.textContent=t;render()};
+  const run=async(withImg,ev)=>{const b=ev.currentTarget.querySelector('b'),t=b.textContent;b.textContent='Đang tạo file…';try{const d=await makeBackup(withImg);await saveFile('sao-luu-cham-trac-nghiem-'+new Date().toISOString().slice(0,10)+'.json',d);S.lastBackup=Date.now();await saveS()}catch(e){await ask('Không sao lưu được: '+(e.message||e),{info:1})}b.textContent=t;render()};
   const fi=h('input',{type:'file',accept:'.json,application/json',style:'display:none',onchange:async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;try{const txt=await f.text(),o=JSON.parse(txt);if(!o||o.v!==1)throw Error('File này không phải bản sao lưu của ứng dụng.');
       const c=await ask(`Bản sao lưu có ${o.bai.length} bài, ${(o.S.exams||[]).length} đợt, ${(o.S.rooms||[]).length} lớp/phòng.\n"Gộp" thêm vào dữ liệu hiện có. "Thay thế" xoá dữ liệu hiện tại rồi nạp bản sao lưu.`,{ok:'Gộp',alt:'Thay thế'});if(!c)return;
       const r=await restoreBackup(txt,c==='alt'?'replace':'merge');await ask(c==='alt'?'Đã khôi phục toàn bộ dữ liệu.':`Đã gộp dữ liệu (thêm ${r.__added} bài mới).`,{info:1});render()}catch(e){ask('Không khôi phục được: '+(e.message||e),{info:1})}}});
   return h('div',{},h('div',{class:'ph',style:'border:0'},'Sao lưu và khôi phục'),
     h('div',{class:'box'+((days===null||days>=7)&&true?' bad':' ok')},days===null?'Bạn chưa sao lưu lần nào. Dữ liệu chỉ nằm trên thiết bị này, hãy sao lưu thường xuyên.':days===0?'Đã sao lưu hôm nay.':`Lần sao lưu gần nhất: ${days} ngày trước.`+(days>=7?' Nên sao lưu lại.':'')),
-    h('button',{class:'b p',onclick:ev=>run(true,ev)},'Sao lưu toàn bộ (kèm ảnh phiếu)'),h('button',{class:'b',onclick:ev=>run(false,ev)},'Sao lưu gọn (không kèm ảnh)'),h('button',{class:'b',onclick:()=>fi.click()},'Khôi phục từ file sao lưu'),fi,
+    cardGrid([['💾','Sao lưu đầy đủ','Kèm ảnh phiếu','#1d6fe0',ev=>run(true,ev)],['📦','Sao lưu gọn','Không kèm ảnh','#0e9aa7',ev=>run(false,ev)],['♻️','Khôi phục','Từ file sao lưu','#d2700f',()=>fi.click()]]),fi,
     h('div',{class:'muted'},'File sao lưu (.json) có thể lưu vào Google Drive, Zalo hoặc email để giữ an toàn và chuyển sang thiết bị khác.'))}
 // ---- Google Drive (quyền drive.file: chỉ thấy file do app này tạo)
 const DAPI='https://www.googleapis.com/';
@@ -2125,12 +2168,12 @@ async function gFolder(tk){const f=await gList(tk,`name='ChamTN' and mimeType='$
 async function gUpload(tk,name,text){const dir=await gFolder(tk),r=await gReq(tk,DAPI+'upload/drive/v3/files?uploadType=resumable',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8'},body:JSON.stringify({name,parents:[dir]})});await gReq(tk,r.headers.get('Location'),{method:'PUT',headers:{'Content-Type':'application/json'},body:new Blob([text])})}
 function driveBox(){let id='';try{id=localStorage.getItem('gcid')||''}catch(e){}
   const inp=h('input',{type:'text',placeholder:'Dán OAuth Client ID (…apps.googleusercontent.com)'});inp.value=id;loadGIS().catch(()=>{});
-  const run=async(ev,job)=>{const b=ev.target,t=b.textContent,c=inp.value.trim();if(!c)return ask('Hãy dán Client ID trước.',{info:1});try{localStorage.setItem('gcid',c)}catch(e){}b.disabled=true;b.textContent='Đang xử lý…';
-    try{await loadGIS();await job(await gToken(c))}catch(e){await ask('Lỗi: '+e.message,{info:1})}b.disabled=false;b.textContent=t};
+  const run=async(ev,job)=>{const btn=ev.currentTarget,b=btn.querySelector('b'),t=b.textContent,c=inp.value.trim();if(!c)return ask('Hãy dán Client ID trước.',{info:1});try{localStorage.setItem('gcid',c)}catch(e){}btn.disabled=true;b.textContent='Đang xử lý…';
+    try{await loadGIS();await job(await gToken(c))}catch(e){await ask('Lỗi: '+e.message,{info:1})}btn.disabled=false;b.textContent=t};
   return h('div',{},h('div',{class:'ph'},'Google Drive'),inp,
-    h('button',{class:'b p',onclick:ev=>run(ev,async tk=>{await gUpload(tk,'sao-luu-'+new Date().toISOString().slice(0,19).replace(/:/g,'-')+'.json',await makeBackup(true));S.lastBackup=Date.now();await saveS();await ask('Đã lưu vào thư mục ChamTN trên Drive.',{info:1});render()})},'Lưu lên Drive'),
-    h('button',{class:'b',onclick:ev=>run(ev,async tk=>{const f=await gList(tk,"(name contains 'sao-luu-' or name contains 'dong-bo-') and mimeType!='"+FOLDER+"'");if(!f.length)return ask('Chưa có bản sao lưu nào trên Drive.',{info:1});const r=await restoreBackup(await(await gReq(tk,DAPI+'drive/v3/files/'+f[0].id+'?alt=media')).text(),'merge');await ask(`Đã gộp bản mới nhất (thêm ${r.__added} bài).`,{info:1});render()})},'Lấy bản mới nhất từ Drive về'),
-    h('button',{class:'b',onclick:ev=>run(ev,async tk=>{sync={tk,exp:Date.now()+55*60000};touch();await ask('Đã bật. Dữ liệu tự đẩy lên Drive sau khi thay đổi, trong khoảng 55 phút và khi app đang mở.',{info:1})})},'Bật tự đồng bộ'))}
+    cardGrid([['☁️','Lưu lên Drive','Tạo bản sao lưu mới','#1f8a5b',ev=>run(ev,async tk=>{await gUpload(tk,'sao-luu-'+new Date().toISOString().slice(0,19).replace(/:/g,'-')+'.json',await makeBackup(true));S.lastBackup=Date.now();await saveS();await ask('Đã lưu vào thư mục ChamTN trên Drive.',{info:1});render()})],
+    ['📥','Lấy về','Bản mới nhất','#7b4fd0',ev=>run(ev,async tk=>{const f=await gList(tk,"(name contains 'sao-luu-' or name contains 'dong-bo-') and mimeType!='"+FOLDER+"'");if(!f.length)return ask('Chưa có bản sao lưu nào trên Drive.',{info:1});const r=await restoreBackup(await(await gReq(tk,DAPI+'drive/v3/files/'+f[0].id+'?alt=media')).text(),'merge');await ask(`Đã gộp bản mới nhất (thêm ${r.__added} bài).`,{info:1});render()})],
+    ['🔄','Tự đồng bộ','Bật trong 55 phút','#566070',ev=>run(ev,async tk=>{sync={tk,exp:Date.now()+55*60000};touch();await ask('Đã bật. Dữ liệu tự đẩy lên Drive sau khi thay đổi, trong khoảng 55 phút và khi app đang mở.',{info:1})})]]))}
 // ---- tự đồng bộ: mỗi máy ghi đè một file riêng nên không đè dữ liệu máy khác
 async function gPut(tk,name,text){const old=await gList(tk,`name='${name}'`);if(!old.length)return gUpload(tk,name,text);
   const r=await gReq(tk,DAPI+'upload/drive/v3/files/'+old[0].id+'?uploadType=resumable',{method:'PATCH'});await gReq(tk,r.headers.get('Location'),{method:'PUT',headers:{'Content-Type':'application/json'},body:new Blob([text])})}
@@ -2261,11 +2304,20 @@ function tplCanvas(t,W,dots){const c=document.createElement('canvas');
     if(dots||!img)tplGroups(t).forEach(([lb,key,pts])=>{g.fillStyle=PCOL[key]+(img?'aa':'');pts.forEach(p=>{g.beginPath();g.arc(X(p[0]),Y(p[1]),Math.max(2.2,6*k),0,6.2832);g.fill()});
       if(!img){const mx=Math.min(...pts.map(p=>p[0])),my=Math.min(...pts.map(p=>p[1]));g.fillStyle=PCOL[key];g.font='bold '+Math.max(11,Math.round(24*k))+'px sans-serif';g.textAlign='left';g.textBaseline='bottom';g.fillText(lb,X(mx)-4,Y(my)-Math.max(8,10*k))}})};
   paint(null);if(t.meta&&t.meta.thumb){const im=new Image();im.onload=()=>paint(im);im.src=t.meta.thumb}return c}
-function viewTpl(t){let big=false,dots=false;const wrap=h('div',{style:'overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:8px;background:#fff'});
-  const paint=()=>{const c=tplCanvas(t,big?1800:900,dots);c.style.cssText=`display:block;width:${big?'220%':'100%'}`;wrap.replaceChildren(c)};paint();
-  const close=()=>m.remove(),m=h('div',{class:'mod'},h('div',{class:'dlg',style:'max-width:640px'},h('b',{},t.display_name),h('div',{class:'muted',style:'margin-bottom:6px'},tplInfo(t)),wrap,
-    h('div',{class:'tb'},h('button',{class:'b sm',onclick:()=>{big=!big;paint()}},'Phóng to / thu nhỏ'),h('button',{class:'b sm',onclick:()=>{dots=!dots;paint()}},'Hiện / ẩn ô đọc'),h('button',{class:'b sm p',onclick:close},'Đóng')),
-    h('div',{class:'muted'},'Chấm màu là các ô tô mà app sẽ đọc: xanh lá = SBD, xanh dương = mã đề, đỏ = Phần I, vàng = Phần II, tím = Phần III.')));
+function viewTpl(t){let z=1,dots=false,pinch=null;const id=Object.keys(TPL).find(k=>TPL[k]===t),canGet=t.meta&&(t.meta.gen||t.meta.thumb);
+  const stage=h('div',{class:'vstage'}),legend=h('div',{class:'vlegend',hidden:true},[['#16a34a','SBD'],['#2563eb','Mã đề'],['#dc2626','Phần I'],['#ca8a04','Phần II'],['#7c3aed','Phần III']].map(([c,l])=>h('span',{style:'--mc:'+c},l)));
+  let cv;const size=n=>{const old=z;z=Math.min(4,Math.max(1,n));const x=(stage.scrollLeft+stage.clientWidth/2)/old,y=(stage.scrollTop+stage.clientHeight/2)/old;cv.style.width=z*100+'%';stage.scrollLeft=x*z-stage.clientWidth/2;stage.scrollTop=y*z-stage.clientHeight/2};
+  const paint=()=>{cv=tplCanvas(t,1800,dots);cv.style.cssText=`display:block;width:${z*100}%;background:#fff`;stage.replaceChildren(cv)};paint();
+  const dist=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  stage.addEventListener('touchstart',e=>{if(e.touches.length===2)pinch={d:dist(e),z}},{passive:true});
+  stage.addEventListener('touchmove',e=>{if(pinch&&e.touches.length===2){e.preventDefault();size(pinch.z*dist(e)/pinch.d)}},{passive:false});
+  stage.addEventListener('touchend',e=>{if(e.touches.length<2)pinch=null});
+  stage.addEventListener('dblclick',()=>size(z>1?1:2.2));
+  const btn=(c,l,f)=>h('button',{style:'--mc:'+c,onclick:f},l);
+  const close=()=>m.remove(),m=h('div',{class:'mod viewer'},
+    h('div',{class:'vhead'},h('div',{},h('b',{},t.display_name),h('small',{},tplInfo(t))),h('button',{class:'vx','aria-label':'Đóng',onclick:close},'✕')),
+    stage,legend,
+    h('div',{class:'vbar'},btn('#566070','− Thu',()=>size(z-.6)),btn('#1d6fe0','+ Phóng',()=>size(z+.6)),btn('#7b4fd0','Ô đọc',e=>{dots=!dots;e.currentTarget.classList.toggle('on',dots);legend.hidden=!dots;paint()}),canGet?btn('#1f8a5b','⬇ Tải',e=>PHIEU_GOC[id]?taiPhieu(id,e.currentTarget):gPdf(t)):''));
   document.body.append(m)}
 const previewBox=id=>{const t=TPL[id],c=tplCanvas(t,640,false);c.style.cssText='width:100%;display:block;border-radius:8px;background:#fff';return h('div',{class:'box',style:'cursor:pointer',onclick:()=>viewTpl(t)},c,h('div',{class:'muted',style:'margin-top:6px'},tplInfo(t)+' · chạm để xem lớn'))};
 // ---- Hướng dẫn + thiết kế mẫu phiếu
@@ -2294,14 +2346,14 @@ const GNEW=['Chấm không cần danh sách','Chấm nhiều máy','Cài đặt'
 const gcol=(t,i)=>{const n=GNEW.indexOf(t);return GCOL[n>=0?8+n:i>6?i-3:i]};
 function gMenu(){
   return h('div',{},...GUIDE.map(([t,items],i)=>h('details',{class:'gdd',style:'--g:'+gcol(t,i)[0]},h('summary',{},gcol(t,i)[1]+' '+t),h('ol',{},items.map(x=>h('li',{},...rich(x)))))))}
-function sheetMenu(){const used=new Set(S.exams.map(e=>e.tpl)),cust=Object.keys(S.tpls||{});
-  return h('div',{},h('div',{class:'ph',style:'border:0;margin-top:4px'},'Thiết kế mẫu phiếu'),h('div',{class:'muted'},'Dùng khi bạn có phiếu riêng. Có hai cách:'),
-    h('button',{class:'b p',style:'--tc:#7a4fd0',onclick:()=>{gd.v='new';render()}},'Tạo mẫu phiếu mới (in ra giấy)'),h('div',{class:'muted'},'Nhập số chữ số SBD, mã đề và số câu từng phần. App tự dàn phiếu theo khổ giấy và cho tải PDF để in.'),
-    h('button',{class:'b',style:'--tc:#0e9aa7',onclick:()=>{gd.v='photo';render()}},'Tạo mẫu từ ảnh phiếu có sẵn'),h('div',{class:'muted'},'Chụp một phiếu đã có (trắng hoặc đã tô), chạm đánh dấu các khối ô tô, app tự dựng lưới đọc.'),
-    h('div',{class:'ph'},'Mẫu có sẵn'),Object.keys(TPL).filter(id=>!(S.tpls||{})[id]&&!TPL[id].hidden).map(id=>h('div',{class:'it',style:'cursor:default'},h('div',{},h('div',{class:'n'},TPL[id].display_name),h('div',{class:'s'},tplInfo(TPL[id]))),h('button',{class:'b sm',style:'margin:0 0 0 auto;--tc:#1f8a5b',onclick:()=>viewTpl(TPL[id])},'Xem'),TPL[id].meta&&(TPL[id].meta.gen||TPL[id].meta.thumb)?h('button',{class:'b sm',style:'margin:0 0 0 6px;--tc:#1d6fe0;white-space:nowrap',onclick:e=>PHIEU_GOC[id]?taiPhieu(id,e.target):gPdf(TPL[id])},'Tải phiếu'):'')),
-    cust.length?h('div',{},h('div',{class:'ph'},'Mẫu của bạn'),cust.map(id=>{const t=S.tpls[id];return h('div',{class:'it',style:'cursor:default'},h('div',{},h('div',{class:'n'},t.display_name),h('div',{class:'s'},t.description||'')),h('div',{style:'margin-left:auto;display:flex;gap:6px'},
-      h('button',{class:'b sm',style:'margin:0;--tc:#1f8a5b',onclick:()=>viewTpl(t)},'Xem'),t.meta&&t.meta.gen?h('button',{class:'b sm',style:'margin:0;--tc:#1d6fe0',onclick:()=>gPdf(t)},'In PDF'):'',
-      h('button',{class:'b sm',style:'margin:0',onclick:async()=>{if(used.has(id))return ask('Mẫu này đang được dùng trong một đợt kiểm tra nên chưa xoá được.',{info:1});if(await ask(`Xoá mẫu "${t.display_name}"?`,{ok:'Xoá'})){delete S.tpls[id];delete TPL[id];await saveS();render()}}},'Xoá')))})):'')}
+function sheetMenu(){const used=new Set(S.exams.map(e=>e.tpl)),cust=Object.keys(S.tpls||{}),C=['#1d6fe0','#1f8a5b','#d2700f','#7b4fd0','#0e9aa7'];
+  const card=(t,i,sub,btns)=>h('div',{class:'tcard',style:'--mc:'+C[i%C.length]},h('div',{class:'thead'},h('span',{'aria-hidden':'true'},'📄'),h('div',{},h('b',{},t.display_name),h('small',{},sub))),h('div',{class:'tbtns'},btns));
+  const std=Object.keys(TPL).filter(id=>!(S.tpls||{})[id]&&!TPL[id].hidden);
+  return h('div',{},h('div',{class:'ph',style:'border:0;margin-top:4px'},'Thiết kế mẫu phiếu'),h('div',{class:'muted'},'Dùng khi bạn có phiếu riêng.'),
+    cardGrid([['✏️','Tạo mẫu mới','Nhập số câu, tải PDF để in','#7b4fd0',()=>{gd.v='new';render()}],['📷','Tạo từ ảnh','Chụp phiếu có sẵn, đánh dấu ô tô','#0e9aa7',()=>{gd.v='photo';render()}]]),
+    h('div',{class:'ph'},'Mẫu có sẵn'),std.map((id,i)=>{const t=TPL[id];return card(t,i,tplInfo(t),[h('button',{class:'b',onclick:()=>viewTpl(t)},'👁 Xem'),t.meta&&(t.meta.gen||t.meta.thumb)?h('button',{class:'b fill',onclick:e=>PHIEU_GOC[id]?taiPhieu(id,e.target):gPdf(t)},'⬇ Tải phiếu'):''])}),
+    cust.length?h('div',{},h('div',{class:'ph'},'Mẫu của bạn'),cust.map((id,i)=>{const t=S.tpls[id];return card(t,i+std.length,t.description||'',[h('button',{class:'b',onclick:()=>viewTpl(t)},'👁 Xem'),t.meta&&t.meta.gen?h('button',{class:'b fill',onclick:()=>gPdf(t)},'⬇ In PDF'):'',
+      h('button',{class:'b del',onclick:async()=>{if(used.has(id))return ask('Mẫu này đang được dùng trong một đợt kiểm tra nên chưa xoá được.',{info:1});if(await ask(`Xoá mẫu "${t.display_name}"?`,{ok:'Xoá'})){delete S.tpls[id];delete TPL[id];await saveS();render()}}},'Xoá')])})):'')}
 /** File phiếu gốc để in (thư mục lib/phieu). */
 const PHIEU_GOC={untclass_18:'Phieu_UnT_18-4-6',bgd_2025_cv1239:'Phieu_BGD_2025_40-8-6',unt_thpt_2025:'Phieu_UnT_THPT_2025_40-8-6',phieu_pqd_24_0_4:'Phieu_PQD_24-0-4'};
 async function taiPhieu(id,btn){const t=btn.textContent;btn.disabled=true;btn.textContent='Đang tải…';
