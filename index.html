@@ -257,6 +257,9 @@ body[data-mg=exams],body[data-mg=exam]{--tc:#1f8a5b}body[data-mg=rooms],body[dat
 #main button.eye{width:auto;margin:2px 0 2px auto;padding:6px 10px;min-height:34px;border:1px solid var(--line);border-radius:999px;background:var(--chip);color:var(--ink);font:inherit;font-size:12.5px;font-weight:700}
 .qr{flex-wrap:wrap}.kq{font-weight:700;font-size:12.5px}.kq.dung{color:#2fa66a}.kq.sai{color:var(--bad)}
 .pedit .qr{border-bottom:2px solid var(--line);padding-bottom:8px;margin-bottom:8px}
+#main button.b.sendkq{border-radius:999px;min-height:48px;font-weight:800}
+.vpick{flex:1;min-height:0;overflow:auto;padding:0 12px 12px}
+#main button.b.prt{border-radius:999px;min-height:48px;font-weight:800;margin-bottom:8px}
 </style></head>
 <body><div id="app"><div id="top"><span id="ttl">Chấm Trắc Nghiệm</span><small id="st">Đang tải bộ đọc…</small><button id="gear" aria-label="Cài đặt" onclick="goTab('cd')">⚙️</button></div><div id="main"></div><div id="nav" hidden><button id="back" hidden onclick="goBack()">‹ Trang chủ</button><div id="nav2"></div></div></div>
 <script>/* omr-core.js — lõi đọc phiếu trắc nghiệm bằng OpenCV.js.
@@ -1802,6 +1805,37 @@ function answerTable(r,C,k){
       if(!list.length){box.append(h('div',{class:'muted'},'Không có câu sai.'));continue}
       box.append(h('table',{class:'ans'},h('thead',{},h('tr',{},['Câu','Bài làm','Đáp án đúng',''].map(t=>h('th',{},t)))),h('tbody',{},list.map(([q,a,b,c])=>h('tr',{class:c===false?'no':c?'yes':''},h('td',{},q),h('td',{},a),h('td',{},b),h('td',{},c===null?'':c?'✓':'✗'))))))}};
   draw();return box}
+/** Ghép phiếu báo điểm của một bài thành ảnh rồi mở bảng chia sẻ của máy. */
+async function sendResult(btn,{r,E,C,k,s,st,canvas,warn}){
+  if(!k)return ask('Mã đề này chưa có đáp án nên chưa có điểm để gửi.',{info:1});
+  if(warn&&!await ask('Bài này còn mục cần rà lại. Vẫn gửi?',{ok:'Vẫn gửi'}))return;
+  btn.disabled=true;
+  try{const F=BAI.fmt,W=1000,HH=430,c=document.createElement('canvas');c.width=W;c.height=HH+Math.round(canvas.height*W/canvas.width);const g=c.getContext('2d');
+    const text=(t,x,y,size,color,bold,align,max)=>{g.font=(bold?'bold ':'')+size+'px sans-serif';g.fillStyle=color;g.textAlign=align||'left';g.fillText(t,x,y,max)};
+    g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#1d6fe0';g.fillRect(0,0,W,100);g.textBaseline='middle';
+    text('PHIẾU BÁO KẾT QUẢ',W/2,36,34,'#fff',true,'center');text([(S.info||{}).school,E.name].filter(Boolean).join(' · '),W/2,76,24,'#fff',false,'center',W-40);
+    let named=false;if(st.name){text(st.name,30,145,38,'#111',true,'left',640);named=true}
+    else if(!E.cropOff){try{const im=new Image();im.src=await cropURL(r);await im.decode();const z=Math.min(640/im.width,80/im.height);g.drawImage(im,30,112,im.width*z,im.height*z);named=true}catch(e){}}
+    if(!named)text('(chưa có họ tên)',30,145,30,'#777');
+    text('SBD: '+(r.sbd||'?')+'   ·   Lớp: '+(st.cls||roomName(r.roomId)||'—')+'   ·   Mã đề: '+(r.made||'?'),30,222,25,'#333',false,'left',660);
+    text('Ngày chấm: '+new Date(r.ts||Date.now()).toLocaleDateString('vi-VN'),30,262,22,'#666');
+    g.fillStyle='#f3f6fb';g.fillRect(720,118,250,170);text(F(s.total),845,190,76,'#1d6fe0',true,'center',230);text('/'+F(OMR.maxTotalScore(C))+' điểm',845,256,24,'#555',false,'center');
+    [['Phần I',s.p1],['Phần II',s.p2],['Phần III',s.p3]].forEach(([l,v],i)=>{const x=30+i*320;g.fillStyle='#f3f6fb';g.fillRect(x,310,300,62);text(l+': '+F(v),x+150,342,28,'#111',true,'center')});
+    text('Xanh: đúng · Đỏ: sai · Cam: đáp án đúng',W/2,405,22,'#555',false,'center');
+    g.drawImage(canvas,0,HH,W,c.height-HH);
+    const blob=await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('không tạo được ảnh')),'image/jpeg',.9));
+    const name='ket-qua-'+safeName(r.sbd||String(r.id))+'.jpg';showResult(blob,name)}
+  catch(e){await ask('Không tạo được ảnh: '+(e.message||e),{info:1})}
+  finally{btn.disabled=false}}
+/** Xem trước ảnh; bấm Chia sẻ ngay trong lần chạm này để iPhone cho mở bảng chia sẻ. */
+function showResult(blob,name,title,preview){const url=URL.createObjectURL(blob),file=new File([blob],name,{type:blob.type||'image/jpeg'}),can=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+  const save=async()=>{try{await saveFile(name,new Uint8Array(await blob.arrayBuffer()))}catch(e){if(!e||e.code!=='declined')ask('Không lưu được: '+(e.message||e),{info:1})}};
+  const share=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e&&e.name!=='AbortError')ask('Máy không mở được bảng chia sẻ. Hãy lưu file rồi gửi qua Zalo.',{info:1})}};
+  const close=()=>{m.remove();URL.revokeObjectURL(url)},btn=(c,l,f)=>h('button',{style:'--mc:'+c,onclick:f},l);
+  const m=h('div',{class:'mod viewer'},h('div',{class:'vhead'},h('div',{},h('b',{},title||'Gửi kết quả'),h('small',{},can?'Bấm Chia sẻ rồi chọn Zalo và người nhận':'Máy này chưa chia sẻ trực tiếp được: lưu file rồi gửi')),h('button',{class:'vx','aria-label':'Đóng',onclick:close},'✕')),
+    h('div',{class:'vstage'},h('img',{src:preview||url,alt:title||'Phiếu báo kết quả',style:'display:block;width:100%'})),
+    h('div',{class:'vbar'},can?btn('#1d6fe0','📤 Chia sẻ',share):'',btn('#1f8a5b',preview?'⬇ Lưu PDF':'⬇ Lưu ảnh',save)));
+  document.body.append(m)}
 async function vDetail(){if(lastOpen!==openId){editOn=false;lastOpen=openId}let r,all=[];try{all=await allBai();r=all.find(x=>x.id===openId)}catch(e){}if(!r){openId=null;return vList()}
   const delBtn=h('button',{class:'b',onclick:async()=>{if(await ask('Xoá bài này?',{ok:'Xoá'})){await delBai(r.id);openId=null;render()}}},'Xoá bài');
   try{await ready;const E=examOf(r),C=cfgOf(E),k=keyOf(r),s=RG(r.res,C,k),c=document.createElement('canvas'),T=TPL[r.tpl];
@@ -1815,6 +1849,7 @@ async function vDetail(){if(lastOpen!==openId){editOn=false;lastOpen=openId}let 
       reviewQ.includes(r.id)?h('div',{class:'box'},h('b',{},`Soát bài ${reviewQ.indexOf(r.id)+1}/${reviewQ.length}`),h('div',{},/\?/.test(r.sbd+r.made)?'SBD hoặc mã đề đọc không rõ':ws.length?ws.join('; '):'Kiểm tra SBD: trùng hoặc không có trong lớp'),
         h('div',{class:'tb'},h('button',{class:'b sm p',onclick:async()=>{r.reviewed=true;r.mod=Date.now();await putBai(r);nextReview(r.id)}},'Đúng rồi, bài tiếp'),h('button',{class:'b sm',onclick:()=>nextReview(r.id)},'Bỏ qua'))):'',
       scoreCard(r,E,C,k,s,st),
+      h('button',{class:'b p sendkq',onclick:e=>sendResult(e.currentTarget,{r,E,C,k,s,st,canvas:c,warn:!r.reviewed&&ws.length>0})},'📤 Gửi kết quả'),
       ...(()=>{const wide=matchMedia('(min-width:900px)').matches;if(editOn)dtab='edit';else if(wide&&dtab==='img')dtab='edit';
         const pimg=h('div',{class:'pane pimg'},
       r.reviewed?h('div',{class:'box ok'},'Đã sửa tay / đã xem xét.'+(ws.length?' Cảnh báo ban đầu: '+ws.join('; '):'')):ws.length?h('div',{class:'box'},h('b',{},'Cần rà lại:'),ws.map(w=>h('div',{},'• '+w))):h('div',{class:'box ok'},'Không có cảnh báo'),
@@ -1888,7 +1923,7 @@ async function vExam(E){const T=TPL[E.tpl],C=E.cfg=Object.assign(dflt(E.tpl),E.c
   const qf=h('input',{type:'file',accept:'image/*',style:'display:none',onchange:async ev=>{const f=ev.target.files[0];ev.target.value='';if(f)try{await qrFromImage(f,E)}catch(e){ask('Không đọc được ảnh: '+(e.message||e),{info:1})}}}),guard=fn=>async()=>{try{await fn()}catch(e){if(e&&e.code!=='declined')ask('Lỗi: '+(e.message||e),{info:1})}};
   root.append(h('div',{class:'ph'},'4 · Chia sẻ đáp án'),
     codes.length?'':h('div',{class:'muted'},'Thêm mã đề để chia sẻ đáp án.'),
-    cardGrid([...(codes.length?[['🔳','Hiện mã QR','Cho máy khác quét','#7b4fd0',guard(()=>showQR(E))],['📤','Xuất Excel','File đáp án','#1f8a5b',guard(()=>keysExcel(E))]]:[]),['📷','Quét mã QR','Nhận đáp án','#0e9aa7',guard(()=>scanQR(E))],['🖼️','Từ ảnh QR','Chọn ảnh đã lưu','#d2700f',()=>qf.click()]]),qf);
+    cardGrid([...(codes.length?[['🔳','Hiện mã QR','Cho máy khác quét','#7b4fd0',guard(()=>showQR(E))],['📤','Xuất Excel','File đáp án','#1f8a5b',guard(()=>keysExcel(E))],['📝','Phiếu tô đáp án','Gửi học sinh xem','#c0392b',guard(()=>keySheet(E))]]:[]),['📷','Quét mã QR','Nhận đáp án','#0e9aa7',guard(()=>scanQR(E))],['🖼️','Từ ảnh QR','Chọn ảnh đã lưu','#d2700f',()=>qf.click()]]),qf);
   if(!curMade){root.append(h('div',{class:'box'},'Chưa có mã đề nào. Bấm "+ Thêm mã đề" để nhập đáp án.'));return root}
   const K0=E.keys[curMade];K0.part1=K0.part1||{};K0.part2=K0.part2||{};K0.part3=K0.part3||{};
   const c1=h('div',{}),c2=h('div',{}),c3=h('div',{});
@@ -1985,7 +2020,7 @@ function vRoom(z){z.students=z.students||[];let pend=null;const nEx=S.exams.filt
   const r=h('div',{},back(),h('label',{class:'f'},'Tên lớp / phòng'),h('input',{value:z.name,onchange:e=>{const n=e.target.value.trim();if(n){z.name=n;saveS()}else e.target.value=z.name}}),
     tabs,pa=h('div',{},exl,
     h('button',{class:'b addbtn',onclick:async()=>{const n=await ask('Tên đợt kiểm tra mới cho lớp '+z.name,{input:'',ph:'vd: Kiểm tra giữa kỳ 1'});if(n){const e=newExam(n,ex().tpl);e.rooms=[z.id];S.exams.push(e);S.curExam=e.id;await saveS();mg={v:'exam',id:e.id,sub:'set'};render();$('#main').scrollTop=0}}},'Thêm đợt cho lớp này')),
-    pb=h('div',{},h('div',{class:'bar'},q,h('button',{class:'b p',onclick:()=>open_(addP)},'+ Thêm'),h('button',{class:'b','aria-label':'Tuỳ chọn khác',onclick:()=>open_(moreP)},'⋯')),
+    pb=h('div',{},h('button',{class:'b p prt',onclick:()=>pickSheet(z)},'🖨️ In phiếu có SBD, họ tên'),h('div',{class:'bar'},q,h('button',{class:'b p',onclick:()=>open_(addP)},'+ Thêm'),h('button',{class:'b','aria-label':'Tuỳ chọn khác',onclick:()=>open_(moreP)},'⋯')),
     addP=h('div',{class:'sheet',hidden:''},h('button',{class:'b p',onclick:()=>fi.click()},'Từ file (Excel, CSV, TXT)'),h('button',{class:'b',onclick:()=>rosterTemplate().catch(e=>ask('Lỗi: '+e.message,{info:1}))},'Tải mẫu danh sách (Excel)'),fi,ta,
     h('button',{class:'b',onclick:()=>show(parseStu(ta.value))},'Đọc danh sách đã dán'),pv,
     h('button',{class:'b',onclick:async()=>{const s=await ask('SBD học sinh',{input:'',mode:'numeric',max:12});if(!s)return;const n=await ask('Họ và tên',{input:''});if(!n)return;const c=await ask('Lớp (không bắt buộc)',{input:'',opt:1});if(c===null)return;const d=await ask('Ngày sinh dd/mm/yyyy (không bắt buộc)',{input:'',opt:1});if(d===null)return;z.students=z.students.filter(x=>nk(x.sbd)!==nk(s));z.students.push({sbd:s,name:n,cls:c,dob:normDob(d)});await saveS();fill()}},'+ Nhập tay một học sinh')),
@@ -2149,7 +2184,8 @@ async function vSettings(){const all=await allBai().catch(()=>[]);S.info=S.info|
     sec('Dữ liệu trên máy',h('div',{style:'margin:4px 0'},`${all.length} bài · ảnh phiếu ${MB(all.reduce((a,r)=>a+(r.img?r.img.size:0),0))}`+(est&&est.quota?` · app đang dùng ${MB(est.usage||0)} / ${MB(est.quota)}`:'')),
       h('div',{class:'muted'},kept?'✓ Trình duyệt đã cam kết giữ dữ liệu, không tự xoá.':'⚠ Trình duyệt có thể tự xoá dữ liệu khi máy đầy. Hãy bật giữ dữ liệu và sao lưu thường xuyên.'),
       !kept&&st.persist?h('button',{class:'b',onclick:async()=>{const ok=await st.persist().catch(()=>false);if(ok)render();else ask('Trình duyệt chưa đồng ý. Hãy cài app ra màn hình chính rồi thử lại, và vẫn nên sao lưu.',{info:1})}},'Giữ dữ liệu bền'):'',
-      h('label',{class:'f'},'Nhắc sao lưu sau'),pick([['3','3 ngày'],['7','7 ngày'],['14','14 ngày'],['30','30 ngày']],String(S.remind||7),async v=>{S.remind=+v;await saveS()})))}
+      h('label',{class:'f'},'Nhắc sao lưu sau'),pick([['3','3 ngày'],['7','7 ngày'],['14','14 ngày'],['30','30 ngày']],String(S.remind||7),async v=>{S.remind=+v;await saveS()})),
+    sec('Phiên bản',h('div',{style:'margin:4px 0'},'Đang dùng bản ',h('b',{},APPVER)),h('button',{class:'b p',onclick:e=>checkUpdate(e.currentTarget)},'⟳ Tải bản mới')))}
 // ---- soát nhanh câu nghi ngờ
 const realW=w=>!/Không tìm thấy đáp án/.test(w);
 /** Tách cảnh báo của một bài thành từng mục cần xem. */
@@ -2214,6 +2250,70 @@ async function fixDups(examId){const ov=overlay(),urls=[];
           h('button',{class:'b',onclick:async()=>{const v=await ask('Số báo danh đúng của bài này:',{input:r.sbd,mode:'numeric',ok:'Lưu'});if(!v||v===r.sbd)return;r.sbd=v;r.edited=true;r.mod=Date.now();await putBai(r);seenC=null;await show()}},'Sửa SBD bài này'))})),
       h('button',{class:'b',onclick:ov.close},'Đóng'))};
   await show()}
+const APPVER='v117';
+async function checkUpdate(btn){const say=m=>ask(m,{info:1}),label=btn.textContent;
+  if(!('serviceWorker' in navigator)||!location.protocol.startsWith('http'))return say('Bản này không lưu sẵn trên máy. Đóng rồi mở lại là có bản mới nhất.');
+  if(!navigator.onLine)return say('Đang không có mạng. Hãy kết nối mạng rồi thử lại.');
+  btn.disabled=true;btn.textContent='Đang kiểm tra…';
+  try{const reg=await navigator.serviceWorker.getRegistration();if(!reg)return await say('Bản này không lưu sẵn trên máy. Đóng rồi mở lại là có bản mới nhất.');
+    const txt=await(await fetch('./sw.js?t='+Date.now(),{cache:'no-store'})).text(),m=txt.match(/VER='[^']*-(v\d+)'/);if(!m)throw new Error('không đọc được số phiên bản');
+    if(m[1]===APPVER)return await say('Bạn đang dùng bản mới nhất ('+APPVER+').');
+    btn.textContent='Đang tải '+m[1]+'…';await reg.update();const w=reg.installing||reg.waiting;
+    if(w)await new Promise((ok,no)=>{const f=()=>{if(w.state==='activated')ok();else if(w.state==='redundant')no(new Error('tải chưa xong, hãy thử lại'))};w.addEventListener('statechange',f);f();setTimeout(()=>no(new Error('mạng chậm, hãy thử lại sau ít phút')),180000)});
+    location.reload()}
+  catch(e){await say('Chưa cập nhật được: '+(e&&e.message||e))}
+  finally{btn.disabled=false;btn.textContent=label}}
+// Toạ độ đo trên phiếu gốc (trang rộng W px): 4 tâm ô góc [trái, trên, phải, dưới], chỗ ghi tên và lớp [x, đáy chữ, rộng tối đa], tâm dọc của ô viết số báo danh.
+const PRE={untclass_18:{W:1241,m:[70.5,48,1172.5,833.5],name:[530,90,400],cls:[498,126,170],box:83},
+  bgd_2025_cv1239:{W:1229,m:[39.3,32.3,1195.8,1701],name:[535,374,262],cls:[488,317,305],box:145},
+  unt_thpt_2025:{W:1240,m:[107.5,135.5,1132,1601.5],name:[382,383,272],cls:[400,325,255],box:204},
+  phieu_pqd_24_0_4:{W:1241,m:[62.5,62.5,1178.5,812.5],name:[208,175,520],cls:[242,243,490],box:112}};
+/** Chọn mẫu phiếu rồi tạo một file PDF, mỗi học sinh một trang đã tô sẵn SBD và ghi họ tên. */
+function pickSheet(z){if(!z.students.length)return ask('Lớp này chưa có học sinh. Hãy thêm danh sách trước.',{info:1});
+  const close=()=>m.remove(),C=['#1d6fe0','#1f8a5b','#d2700f','#7b4fd0'],note=h('div',{class:'muted',style:'margin:10px 2px','aria-live':'polite'},'Khi in nhớ chọn “Kích thước thực” (100%). Mã đề học sinh tự tô.');
+  let busy=false;const list=cardGrid(Object.keys(PRE).filter(id=>TPL[id]).map((id,i)=>['📄',TPL[id].display_name,z.students.length+' học sinh',C[i%4],async()=>{if(busy)return;busy=true;try{await sheetPdf(z,id,t=>note.textContent=t);close()}catch(e){if(!e||e.code!=='declined')await ask('Không tạo được phiếu: '+(e&&e.message||e),{info:1});note.textContent=''}busy=false}]));
+  const m=h('div',{class:'mod viewer'},h('div',{class:'vhead'},h('div',{},h('b',{},'In phiếu cho '+z.name),h('small',{},'Chọn mẫu phiếu')),h('button',{class:'vx','aria-label':'Đóng',onclick:close},'✕')),h('div',{class:'vpick'},list,note));document.body.append(m)}
+async function sheetPdf(z,id,say){const T=TPL[id],P=PRE[id],cols=T.sbd.cols,ok=[],skip=[];
+  for(const st of z.students){const d=String(st.sbd||'').trim();if(/^\d+$/.test(d)&&d.length<=cols)ok.push({st,d:d.padStart(cols,'0')});else skip.push(st.name||d||'?')}
+  if(!ok.length)throw new Error('Không học sinh nào có SBD hợp lệ (tối đa '+cols+' chữ số).');
+  ok.sort((a,b)=>a.d.localeCompare(b.d));say('Đang mở phiếu gốc…');
+  const{v0,base,k,X,Y,rad,land}=await sheetBase(id,T,P);
+  const c=document.createElement('canvas');c.width=base.width;c.height=base.height;const g=c.getContext('2d');
+  const out=new window.jspdf.jsPDF({unit:'pt',format:[v0.width,v0.height],orientation:land?'l':'p'});
+  for(let i=0;i<ok.length;i++){const{st,d}=ok[i];say(`Đang tạo phiếu ${i+1}/${ok.length}…`);await new Promise(res=>setTimeout(res));
+    g.drawImage(base,0,0);g.fillStyle='#000';g.textBaseline='alphabetic';
+    const line=(s,[x,y,w])=>{g.textAlign='left';g.font='bold '+Math.round(22*k)+'px sans-serif';g.fillText(s,x*k,(y-3)*k,w*k)};
+    line(st.name||'',P.name);line(st.cls||z.name,P.cls);
+    [...d].forEach((ch_,col)=>{const p=T.sbd.cells[+ch_][col];g.beginPath();g.arc(X(p[0]),Y(p[1]),rad,0,7);g.fill();g.textAlign='center';g.font='bold '+Math.round(20*k)+'px sans-serif';g.textBaseline='middle';g.fillText(ch_,X(p[0]),P.box*k);g.textBaseline='alphabetic'});
+    if(i)out.addPage([v0.width,v0.height],land?'l':'p');out.addImage(c.toDataURL('image/jpeg',.82),'JPEG',0,0,v0.width,v0.height)}
+  say('Đang lưu file…');await saveFile('phieu-'+safeName(z.name)+'.pdf',new Uint8Array(out.output('arraybuffer')));
+  if(skip.length)await ask(`Đã bỏ qua ${skip.length} học sinh vì SBD trống, có chữ hoặc dài quá ${cols} số: ${skip.slice(0,5).join(', ')}${skip.length>5?'…':''}`,{info:1})}
+/** Mở phiếu gốc thành ảnh và trả về phép đổi toạ độ mẫu sang toạ độ ảnh. */
+async function sheetBase(id,T,P){const got=()=>(window.PHIEU_PDF||{})[id];if(!got())await new Promise((res,no)=>{const sc=document.createElement('script');sc.src='./lib/phieu/'+id+'.js';sc.onload=res;sc.onerror=()=>{sc.remove();no(Error('Không tải được file phiếu (cần mạng lần đầu).'))};document.head.appendChild(sc)});
+  await loadLib('pdfjsLib',LU.pdfjsLib);await loadLib('jspdf',LU.jspdf);pdfjsLib.GlobalWorkerOptions.workerSrc=LU.pdfw;
+  const doc=await pdfjsLib.getDocument({data:Uint8Array.from(atob(got()),c=>c.charCodeAt(0))}).promise,pg=await doc.getPage(1),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:1654/v0.width});
+  const base=document.createElement('canvas');base.width=Math.round(v.width);base.height=Math.round(v.height);const bg=base.getContext('2d');bg.fillStyle='#fff';bg.fillRect(0,0,base.width,base.height);await pg.render({canvasContext:bg,viewport:v}).promise;
+  const k=base.width/P.W,[l,t,r,b]=P.m,[cw,ch]=T.canonical_size;
+  return{v0,base,k,X:x=>(l+x*(r-l)/cw)*k,Y:y=>(t+y*(b-t)/ch)*k,rad:(T.draw_radius||T.bubble_radius||12)*(r-l)/cw*k*.92,land:v0.width>v0.height}}
+/** File PDF phiếu đã tô đáp án, mỗi mã đề một trang, để gửi học sinh xem. */
+async function keySheet(E){const id=E.tpl,T=TPL[id],P=PRE[id];
+  if(!P)return ask('Phiếu tô đáp án hiện chỉ làm được với bốn mẫu phiếu có sẵn.',{info:1});
+  const any=o=>Object.values(o||{}).some(v=>v&&(typeof v!=='object'||Object.keys(v).length)),codes=Object.keys(E.keys).sort().filter(c=>{const K=E.keys[c];return any(K.part1)||any(K.part2)||any(K.part3)});
+  if(!codes.length)return ask('Chưa có mã đề nào được nhập đáp án.',{info:1});
+  await ready;const C=cfgOf(E),{v0,base,k,X,Y,rad,land}=await sheetBase(id,T,P),c=document.createElement('canvas');c.width=base.width;c.height=base.height;const g=c.getContext('2d');
+  const out=new window.jspdf.jsPDF({unit:'pt',format:[v0.width,v0.height],orientation:land?'l':'p'}),dot=p=>{if(!p)return;g.beginPath();g.arc(X(p[0]),Y(p[1]),rad,0,7);g.fill()};
+  const text=(s,[x,y,w])=>{g.textAlign='left';g.font='bold '+Math.round(22*k)+'px sans-serif';g.fillText(s,x*k,(y-3)*k,w*k)};let preview='';
+  for(let i=0;i<codes.length;i++){const code=codes[i],K=E.keys[code],notes=[];
+    g.drawImage(base,0,0);g.fillStyle='#c0101f';g.textBaseline='alphabetic';text('ĐÁP ÁN · '+E.name,P.name);text('Mã đề '+code,P.cls);g.fillStyle='#000';
+    const d=code.padStart(T.made.cols,'0');[...d].slice(0,T.made.cols).forEach((n,col)=>{const p=T.made.cells[+n]&&T.made.cells[+n][col];if(!p)return;dot(p);g.textAlign='center';g.textBaseline='middle';g.font='bold '+Math.round(20*k)+'px sans-serif';g.fillText(n,X(p[0]),P.box*k)});
+    for(let q=1;q<=C.part1_num_questions;q++){const v=(K.part1||{})[q];if(!v)continue;if(v==='*'){notes.push('Phần I câu '+q+': mọi đáp án đều được điểm');continue}[...v].forEach(L=>dot(T.phan1.cells[q-1]&&T.phan1.cells[q-1]['ABCD'.indexOf(L)]));if(v.length>1)notes.push('Phần I câu '+q+': chọn '+[...v].join(' hoặc ')+' đều được')}
+    for(let q=1;q<=C.part2_num_questions;q++){const v=(K.part2||{})[q];if(!v)continue;if(v==='*'){notes.push('Phần II câu '+q+': mọi đáp án đều được điểm');continue}'abcd'.split('').forEach((sub,si)=>{if(sub in v&&T.phan2.cells[q-1])dot(T.phan2.cells[q-1][si][v[sub]?0:1])})}
+    for(let q=1;q<=C.part3_num_questions;q++){const v=String((K.part3||{})[q]??'').trim();if(!v)continue;if(v==='*'){notes.push('Phần III câu '+q+': mọi đáp án đều được điểm');continue}
+      const alts=v.split('|'),first=alts[0].replace(/[_\s]/g,'').replace('.',','),marks=omr.marksFromPart3Answer(omr.scaled(T,1),q,first);marks.forEach(m=>dot(m[0]));
+      if(marks.length!==first.length)notes.push('Phần III câu '+q+': đáp án '+first+' (không tô đủ được trên phiếu)');else if(alts.length>1)notes.push('Phần III câu '+q+': chấp nhận '+alts.join(' hoặc '))}
+    g.fillStyle='#c0101f';g.textAlign='center';g.textBaseline='alphabetic';g.font=Math.round(15*k)+'px sans-serif';if(notes.length)g.fillText(notes.join('  ·  '),c.width/2,c.height-7*k,c.width-40*k);
+    if(i)out.addPage([v0.width,v0.height],land?'l':'p');const u=c.toDataURL('image/jpeg',.86);if(!i)preview=u;out.addImage(u,'JPEG',0,0,v0.width,v0.height)}
+  showResult(new Blob([out.output('arraybuffer')],{type:'application/pdf'}),'dap-an-'+safeName(E.name)+'.pdf','Gửi đáp án · '+codes.length+' mã đề',preview)}
 const decoBack=b=>{const t=b.textContent;b.classList.add('nback');b.replaceChildren(h('span',{class:'bk','aria-hidden':'true'},'‹'),h('span',{class:'bt'},t.slice(1)));return b};
 const cardGrid=L=>h('div',{class:'mgrid capgrid'},...L.map(([ic,t,sub,c,f])=>h('button',{class:'mrow',style:'--mc:'+c,onclick:f},h('span',{'aria-hidden':'true'},ic),h('div',{},h('b',{},t),h('small',{},sub)))));
 function backupBox(){const days=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null;
