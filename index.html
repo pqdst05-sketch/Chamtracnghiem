@@ -1874,7 +1874,7 @@ function showResult(blob,name,title,preview){const url=URL.createObjectURL(blob)
   const close=()=>{m.remove();URL.revokeObjectURL(url)},btn=(c,l,f)=>h('button',{style:'--mc:'+c,onclick:f},l);
   const m=h('div',{class:'mod viewer'},h('div',{class:'vhead'},h('div',{},h('b',{},title||'Gửi kết quả'),h('small',{},can?'Bấm Chia sẻ rồi chọn Zalo và người nhận':'Máy này chưa chia sẻ trực tiếp được: lưu file rồi gửi')),h('button',{class:'vx','aria-label':'Đóng',onclick:close},'✕')),
     h('div',{class:'vstage'},h('img',{src:preview||url,alt:title||'Phiếu báo kết quả',style:'display:block;width:100%'})),
-    h('div',{class:'vbar'},can?btn('#1d6fe0','📤 Chia sẻ',share):'',btn('#1f8a5b',preview?'⬇ Lưu PDF':'⬇ Lưu ảnh',save)));
+    h('div',{class:'vbar'},can?btn('#1d6fe0','📤 Chia sẻ',share):'',btn('#1f8a5b',/pdf/.test(blob.type)?'⬇ Lưu PDF':/json/.test(blob.type)?'⬇ Lưu file':'⬇ Lưu ảnh',save)));
   document.body.append(m)}
 const MARKS={ok:true,bad:true,hint:true};
 async function vDetail(){if(lastOpen!==openId){editOn=false;lastOpen=openId}let r,all=[];try{all=await allBai();r=all.find(x=>x.id===openId)}catch(e){}if(!r){openId=null;return vList()}
@@ -2298,7 +2298,7 @@ async function fixDups(examId){const ov=overlay(),urls=[];
           h('button',{class:'b',onclick:async()=>{const v=await ask('Số báo danh đúng của bài này:',{input:r.sbd,mode:'numeric',ok:'Lưu'});if(!v||v===r.sbd)return;r.sbd=v;r.edited=true;r.mod=Date.now();await putBai(r);seenC=null;await show()}},'Sửa SBD bài này'))})),
       h('button',{class:'b',onclick:ov.close},'Đóng'))};
   await show()}
-const APPVER='v123';
+const APPVER='v124';
 async function checkUpdate(btn){const say=m=>ask(m,{info:1}),label=btn.textContent;
   if(!('serviceWorker' in navigator)||!location.protocol.startsWith('http'))return say('Bản này không lưu sẵn trên máy. Đóng rồi mở lại là có bản mới nhất.');
   if(!navigator.onLine)return say('Đang không có mạng. Hãy kết nối mạng rồi thử lại.');
@@ -2376,6 +2376,15 @@ function cropRect(t,tpl,P,bm){const uniq=a=>[...a].sort((p,q)=>p-q).filter((v,i,
   const step=a=>a.length>1?(a[a.length-1]-a[0])/(a.length-1):30,sx=step(xs),sy=step(ys);
   const [l,top,rr,b]=t==='p3'?[1.5*sx,(tpl==='untclass_18'?4.7:3.6)*sy,.75*sx,.75*sy]:t==='sbd'||t==='made'?[.62*sx,(tpl==='phieu_pqd_24_0_4'?3.1:2.3)*sy,.62*sx,.7*sy]:t==='p2'?[55,40,25,22]:[55,16,24,16];
   const X=Math.max(0,xs[0]-l),Y=Math.max(0,ys[0]-top);return[X,Y,Math.min(bm.width,xs[xs.length-1]+rr)-X,Math.min(bm.height,ys[ys.length-1]+b)-Y]}
+/** Lấy đúng Client ID từ chuỗi người dùng dán (bỏ dấu cách, ngoặc, chữ thừa); '' nếu không có. */
+function cleanGcid(v){const t=String(v||'').replace(/[\s\u200b]/g,''),m=t.match(/\d{6,}-[a-z0-9]+\.apps\.googleusercontent\.com/i);if(m)return m[0].toLowerCase();return /^\d{6,}-[a-z0-9]{20,}$/i.test(t)?t.toLowerCase()+'.apps.googleusercontent.com':''}
+function gcidHelp(v){const why=/GOCSPX/i.test(v)?'Bạn đang dán Client secret, không phải Client ID.':/^AIza/.test(v)?'Bạn đang dán API key, không phải Client ID.':/@/.test(v)?'Đây là địa chỉ email, không phải Client ID.':/^https?:/i.test(v)?'Đây là đường link, không phải Client ID.':'Mã này không đúng dạng Client ID.';
+  return why+' Client ID có dạng 123456789012-abc….apps.googleusercontent.com, lấy ở Google Cloud Console › Credentials › OAuth 2.0 Client IDs.'}
+/** Gửi file sao lưu qua bảng chia sẻ của máy (chọn được Drive và thư mục), không cần Client ID. */
+async function shareBackup(ev){const b=ev.currentTarget.querySelector('b'),t=b.textContent;b.textContent='Đang tạo file…';
+  try{const name='sao-luu-'+new Date().toISOString().slice(0,19).replace(/:/g,'-')+'.json',blob=new Blob([await makeBackup(true)],{type:'application/json'});showResult(blob,name,'Chia sẻ bản sao lưu',SHARE_ICON)}
+  catch(e){await ask('Không tạo được bản sao lưu: '+(e.message||e),{info:1})}finally{b.textContent=t}}
+const SHARE_ICON='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260"><rect width="400" height="260" rx="16" fill="#fff"/><text x="200" y="120" font-size="70" text-anchor="middle">💾</text><text x="200" y="185" font-size="20" font-family="sans-serif" text-anchor="middle" fill="#222">Chọn Drive trong bảng chia sẻ</text></svg>');
 const decoBack=b=>{const t=b.textContent;b.classList.add('nback');b.replaceChildren(h('span',{class:'bk','aria-hidden':'true'},'‹'),h('span',{class:'bt'},t.slice(1)));return b};
 const cardGrid=L=>h('div',{class:'mgrid capgrid'},...L.map(([ic,t,sub,c,f])=>h('button',{class:'mrow',style:'--mc:'+c,onclick:f},h('span',{'aria-hidden':'true'},ic),h('div',{},h('b',{},t),h('small',{},sub)))));
 function backupBox(){const days=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null;
@@ -2385,7 +2394,7 @@ function backupBox(){const days=S.lastBackup?Math.floor((Date.now()-S.lastBackup
       const r=await restoreBackup(txt,c==='alt'?'replace':'merge');await ask(c==='alt'?'Đã khôi phục toàn bộ dữ liệu.':`Đã gộp dữ liệu (thêm ${r.__added} bài mới).`,{info:1});render()}catch(e){ask('Không khôi phục được: '+(e.message||e),{info:1})}}});
   return h('div',{},h('div',{class:'ph',style:'border:0'},'Sao lưu và khôi phục'),
     h('div',{class:'box'+((days===null||days>=7)&&true?' bad':' ok')},days===null?'Bạn chưa sao lưu lần nào. Dữ liệu chỉ nằm trên thiết bị này, hãy sao lưu thường xuyên.':days===0?'Đã sao lưu hôm nay.':`Lần sao lưu gần nhất: ${days} ngày trước.`+(days>=7?' Nên sao lưu lại.':'')),
-    cardGrid([['💾','Sao lưu đầy đủ','Kèm ảnh phiếu','#1d6fe0',ev=>run(true,ev)],['📦','Sao lưu gọn','Không kèm ảnh','#0e9aa7',ev=>run(false,ev)],['♻️','Khôi phục','Từ file sao lưu','#d2700f',()=>fi.click()]]),fi,
+    cardGrid([['💾','Sao lưu đầy đủ','Kèm ảnh phiếu','#1d6fe0',ev=>run(true,ev)],['📦','Sao lưu gọn','Không kèm ảnh','#0e9aa7',ev=>run(false,ev)],['♻️','Khôi phục','Từ file sao lưu','#d2700f',()=>fi.click()],['📤','Chia sẻ lên Drive','Không cần Client ID','#7b4fd0',shareBackup]]),fi,
     h('div',{class:'muted'},'File sao lưu (.json) có thể lưu vào Google Drive, Zalo hoặc email để giữ an toàn và chuyển sang thiết bị khác.'))}
 // ---- Google Drive (quyền drive.file: chỉ thấy file do app này tạo)
 const DAPI='https://www.googleapis.com/';
@@ -2398,8 +2407,8 @@ async function gFolder(tk){const f=await gList(tk,`name='ChamTN' and mimeType='$
 async function gUpload(tk,name,text){const dir=await gFolder(tk),r=await gReq(tk,DAPI+'upload/drive/v3/files?uploadType=resumable',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8'},body:JSON.stringify({name,parents:[dir]})});await gReq(tk,r.headers.get('Location'),{method:'PUT',headers:{'Content-Type':'application/json'},body:new Blob([text])})}
 function driveBox(){let id='';try{id=localStorage.getItem('gcid')||''}catch(e){}
   const inp=h('input',{type:'text',placeholder:'Dán OAuth Client ID (…apps.googleusercontent.com)'});inp.value=id;loadGIS().catch(()=>{});
-  const run=async(ev,job)=>{const btn=ev.currentTarget,b=btn.querySelector('b'),t=b.textContent,c=inp.value.trim();if(!c)return ask('Hãy dán Client ID trước.',{info:1});try{localStorage.setItem('gcid',c)}catch(e){}btn.disabled=true;b.textContent='Đang xử lý…';
-    try{await loadGIS();await job(await gToken(c))}catch(e){await ask('Lỗi: '+e.message,{info:1})}btn.disabled=false;b.textContent=t};
+  const run=async(ev,job)=>{const btn=ev.currentTarget,b=btn.querySelector('b'),t=b.textContent,raw=inp.value.trim();if(!raw)return ask('Hãy dán Client ID trước.',{info:1});const c=cleanGcid(raw);if(!c)return ask(gcidHelp(raw),{info:1});inp.value=c;try{localStorage.setItem('gcid',c)}catch(e){}btn.disabled=true;b.textContent='Đang xử lý…';
+    try{await loadGIS();await job(await gToken(c))}catch(e){await ask('Lỗi: '+e.message+(/popup_closed|invalid_client|Đã đóng/.test(e.message)?'. Nếu Google báo invalid_client thì Client ID không tồn tại: hãy sao chép lại đúng mã trong Google Cloud Console › Credentials.':''),{info:1})}btn.disabled=false;b.textContent=t};
   return h('div',{},h('div',{class:'ph'},'Google Drive'),inp,
     cardGrid([['☁️','Lưu lên Drive','Tạo bản sao lưu mới','#1f8a5b',ev=>run(ev,async tk=>{await gUpload(tk,'sao-luu-'+new Date().toISOString().slice(0,19).replace(/:/g,'-')+'.json',await makeBackup(true));S.lastBackup=Date.now();await saveS();await ask('Đã lưu vào thư mục ChamTN trên Drive.',{info:1});render()})],
     ['📥','Lấy về','Bản mới nhất','#7b4fd0',ev=>run(ev,async tk=>{const f=await gList(tk,"(name contains 'sao-luu-' or name contains 'dong-bo-') and mimeType!='"+FOLDER+"'");if(!f.length)return ask('Chưa có bản sao lưu nào trên Drive.',{info:1});const r=await restoreBackup(await(await gReq(tk,DAPI+'drive/v3/files/'+f[0].id+'?alt=media')).text(),'merge');await ask(`Đã gộp bản mới nhất (thêm ${r.__added} bài).`,{info:1});render()})],
