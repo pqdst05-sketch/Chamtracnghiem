@@ -1370,13 +1370,14 @@ return detectCore;
     const pages = []; let P = null;
     const pic = t.groups.some(g => g.rows.some(x => x.crop)), ml = pic ? 30 : ML, rh = pic ? 56 : RH, cols = pic ? COLS.map(c => c[0] === 'Họ và tên' ? [c[0], 440, c[2]] : c[0] === 'Lớp' ? [c[0], 100, c[2]] : c) : COLS;
     const fit = (g, s, w) => { if (g.measureText(s).width <= w) return s; while (s.length > 1 && g.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…' };
-    const np = (title) => { const c = deps.mk(PW, PH), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, PW, PH); g.fillStyle = '#111'; g.textBaseline = 'middle';
-      g.font = 'bold 36px sans-serif'; g.textAlign = 'center'; g.fillText(o.title || 'BẢNG ĐIỂM', PW / 2, 100); g.font = '24px sans-serif'; g.fillText(o.sub || '', PW / 2, 145);
-      if (o.info) { g.font = '22px sans-serif'; g.fillText(o.info, PW / 2, 55) }
-      if (title) { g.font = 'bold 26px sans-serif'; g.fillText(title, PW / 2, 185) } P = { c, g, y: 225, no: pages.length + 1 }; pages.push(P); return P };
+    const np = (title, first) => { const c = deps.mk(PW, PH), g = c.getContext('2d'), full = first || !pages.length; g.fillStyle = '#fff'; g.fillRect(0, 0, PW, PH); g.fillStyle = '#111'; g.textBaseline = 'middle'; g.textAlign = 'center';
+      if (full) { if (o.info) { let z = 32; g.font = 'bold ' + z + 'px sans-serif'; while (z > 22 && g.measureText(o.info).width > PW - 80) g.font = 'bold ' + --z + 'px sans-serif'; g.fillText(o.info, PW / 2, 60) }
+        g.font = 'bold 36px sans-serif'; g.fillText(o.title || 'BẢNG ĐIỂM', PW / 2, 115); g.font = '24px sans-serif'; g.fillText(o.sub || '', PW / 2, 160) }
+      const t2 = title && (full || !title.endsWith('(tiếp)')); if (t2) { g.font = 'bold 26px sans-serif'; g.fillText(title, PW / 2, full ? 202 : 80) }
+      P = { c, g, y: full ? 240 : t2 ? 118 : 70, no: pages.length + 1 }; pages.push(P); return P };
     const head = () => { const g = P.g; g.fillStyle = '#e6e9ee'; g.fillRect(ml, P.y, PW - 2 * ml, rh); g.fillStyle = '#111'; g.font = 'bold 22px sans-serif'; let x = ml; cols.forEach(([h, w, al]) => { g.textAlign = al === 'l' ? 'left' : 'center'; g.fillText(h, al === 'l' ? x + 8 : x + w / 2, P.y + rh / 2); x += w }); P.y += rh };
     t.groups.forEach(gr => {
-      np(gr.name ? 'Lớp / phòng: ' + gr.name : ''); head();
+      np(gr.name ? 'Lớp / phòng: ' + gr.name : '', true); head();
       gr.rows.forEach((x, i) => {
         if (P.y + rh > PH - 90) { np(gr.name ? 'Lớp / phòng: ' + gr.name + ' (tiếp)' : ''); head() }
         const g = P.g, v = rowOf(x, i); if (i % 2) { g.fillStyle = '#f6f7f9'; g.fillRect(ml, P.y, PW - 2 * ml, rh) }
@@ -2332,7 +2333,7 @@ async function fixDups(examId){const ov=overlay(),urls=[];
           h('button',{class:'b',onclick:async()=>{const v=await ask('Số báo danh đúng của bài này:',{input:r.sbd,mode:'numeric',ok:'Lưu'});if(!v||v===r.sbd)return;r.sbd=v;r.edited=true;r.mod=Date.now();await putBai(r);seenC=null;await show()}},'Sửa SBD bài này'))})),
       h('button',{class:'b',onclick:ov.close},'Đóng'))};
   await show()}
-const APPVER='v128';
+const APPVER='v130';
 async function checkUpdate(btn){const say=m=>ask(m,{info:1}),label=btn.textContent;
   if(!('serviceWorker' in navigator)||!location.protocol.startsWith('http'))return say('Bản này không lưu sẵn trên máy. Đóng rồi mở lại là có bản mới nhất.');
   if(!navigator.onLine)return say('Đang không có mạng. Hãy kết nối mạng rồi thử lại.');
@@ -2446,14 +2447,56 @@ function driveBox(){let id='';try{id=localStorage.getItem('gcid')||''}catch(e){}
   return h('div',{},h('div',{class:'ph'},'Google Drive'),inp,
     cardGrid([['☁️','Lưu lên Drive','Tạo bản sao lưu mới','#1f8a5b',ev=>run(ev,async tk=>{await gUpload(tk,'sao-luu-'+new Date().toISOString().slice(0,19).replace(/:/g,'-')+'.json',await makeBackup(true));S.lastBackup=Date.now();await saveS();await ask('Đã lưu vào thư mục ChamTN trên Drive.',{info:1});render()})],
     ['📥','Lấy về','Bản mới nhất','#7b4fd0',ev=>run(ev,async tk=>{const f=await gList(tk,"(name contains 'sao-luu-' or name contains 'dong-bo-') and mimeType!='"+FOLDER+"'");if(!f.length)return ask('Chưa có bản sao lưu nào trên Drive.',{info:1});const r=await restoreBackup(await(await gReq(tk,DAPI+'drive/v3/files/'+f[0].id+'?alt=media')).text(),'merge');await ask(`Đã gộp bản mới nhất (thêm ${r.__added} bài).`,{info:1});render()})],
-    ['🔄','Tự đồng bộ','Bật trong 55 phút','#566070',ev=>run(ev,async tk=>{sync={tk,exp:Date.now()+55*60000};touch();await ask('Đã bật. Dữ liệu tự đẩy lên Drive sau khi thay đổi, trong khoảng 55 phút và khi app đang mở.',{info:1})})]]))}
-// ---- tự đồng bộ: mỗi máy ghi đè một file riêng nên không đè dữ liệu máy khác
-async function gPut(tk,name,text){const old=await gList(tk,`name='${name}'`);if(!old.length)return gUpload(tk,name,text);
-  const r=await gReq(tk,DAPI+'upload/drive/v3/files/'+old[0].id+'?uploadType=resumable',{method:'PATCH'});await gReq(tk,r.headers.get('Location'),{method:'PUT',headers:{'Content-Type':'application/json'},body:new Blob([text])})}
-let syncing=false;
-setInterval(async()=>{if(!sync||syncing||!dirty||Date.now()-dirty<20000)return;
-  if(Date.now()>sync.exp){sync=null;$('#st').textContent='Drive: hết phiên, vào Sao lưu bật lại';return}
-  syncing=true;const mark=dirty;try{let dev=localStorage.getItem('dev');if(!dev){dev=uid();localStorage.setItem('dev',dev)}await gPut(sync.tk,'dong-bo-'+dev+'.json',await makeBackup(true));if(dirty===mark)dirty=0;$('#st').textContent='Đã đồng bộ Drive '+new Date().toLocaleTimeString('vi-VN')}catch(e){$('#st').textContent='Drive lỗi, sẽ thử lại';dirty=Date.now()}syncing=false},10000);
+    ['🔄',gauto()?'Tắt tự đồng bộ':'Tự đồng bộ','Hai chiều giữa các máy','#566070',async()=>{if(gauto()){syncOff();return render()}const c=cleanGcid(inp.value.trim());if(!c)return ask('Hãy dán đúng Client ID trước.',{info:1});try{localStorage.setItem('gcid',c)}catch(e){}await syncOn();render()}]]))}
+// ---- tự đồng bộ hai chiều: mỗi bài một file trên Drive, chỉ gửi và nhận phần thay đổi
+let syncing=false,gsess=null,syncAt=0;try{gsess=JSON.parse(localStorage.getItem('gsess'))}catch(e){}
+const gauto=()=>{try{return localStorage.getItem('gauto')==='1'}catch(e){return false}};
+const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
+const hsh=o=>{const s=stable(o);let x=5381;for(let i=0;i<s.length;i++)x=(x*33^s.charCodeAt(i))>>>0;return x+'.'+s.length};
+const bare=r=>{const o={...r};delete o.id;delete o.img;delete o.trash;return o};
+const lsig=r=>r.examId+'|'+r.ts+'|'+r.name;
+async function gAll(tk){let out=[],page='';do{const j=await(await gReq(tk,DAPI+'drive/v3/files?pageSize=1000&fields=nextPageToken,files(id,name,modifiedTime)&q='+encodeURIComponent("name contains 'tdb-' and trashed=false")+(page?'&pageToken='+page:''))).json();out.push(...j.files);page=j.nextPageToken||''}while(page);return out}
+async function gSave(tk,name,text,old){let url=DAPI+'upload/drive/v3/files',body={},method='PATCH';if(old)url+='/'+old.id;else{method='POST';body={name,parents:[await gFolder(tk)]}}
+  const r=await gReq(tk,url+'?uploadType=resumable&fields=id,name,modifiedTime',{method,headers:{'Content-Type':'application/json; charset=UTF-8'},body:JSON.stringify(body)});
+  return(await gReq(tk,r.headers.get('Location'),{method:'PUT',headers:{'Content-Type':'application/json'},body:new Blob([text])})).json()}
+async function syncRun(tk){let dev=localStorage.getItem('dev');if(!dev){dev=uid();localStorage.setItem('dev',dev)}
+  const st=(await kvGet('tds'))||{seen:{},sent:{},base:{}},files=await gAll(tk),byName=Object.fromEntries(files.map(f=>[f.name,f])),mine='tdb-cfg-'+dev+'.json';let got=0,put=0;
+  const read=async f=>(await gReq(tk,DAPI+'drive/v3/files/'+f.id+'?alt=media')).json(),fresh=f=>st.seen[f.name]!==f.modifiedTime,trashed=id=>(S.trash||[]).some(t=>t.exam.id===id);
+  // 1. nhận cấu hình: lớp, đợt, đáp án, mẫu phiếu
+  const blank=e=>!Object.keys(e.keys||{}).length;
+  for(const f of files.filter(f=>f.name.startsWith('tdb-cfg-')&&f.name!==mine&&fresh(f))){const o=await read(f);
+    const merge=(list,inc,pre)=>{for(const x of inc||[]){if(pre==='e:'&&trashed(x.id))continue;const k=pre+x.id,i=list.findIndex(y=>y.id===x.id),hx=hsh(x);
+      if(i<0){if(!st.base[k]){list.push(x);st.base[k]=hx;got++}}else if(st.base[k]&&st.base[k]!==hx&&hsh(list[i])===st.base[k]){list[i]=x;st.base[k]=hx;got++}else if(hsh(list[i])===hx)st.base[k]=hx;else if(!st.base[k]&&pre==='e:'&&blank(list[i])&&!blank(x)){list[i]=x;st.base[k]=hx;got++}}};
+    merge(S.rooms,o.rooms,'r:');merge(S.exams,o.exams,'e:');S.tpls=S.tpls||{};for(const[k,v]of Object.entries(o.tpls||{}))if(!S.tpls[k])S.tpls[k]=v;
+    st.seen[f.name]=f.modifiedTime}
+  norm();await saveS();
+  // 2. nhận bài
+  const all=await rawBai(),byU=new Map(),byS=new Map();for(const r of all){if(r.uid)byU.set(r.uid,r);byS.set(lsig(r),r)}
+  for(const f of files.filter(f=>f.name.startsWith('tdb-bai-')&&fresh(f))){const x=await read(f),old=byU.get(x.uid)||byS.get(lsig(x)),rec={...x,img:x.img?b64Blob(x.img):null};delete rec.id;
+    if(!old){if(!S.exams.some(e=>e.id===x.examId)&&!trashed(x.examId)){if(!st.base['e:'+x.examId])continue}
+      else if(!st.sent[x.uid]){await addBai(trashed(x.examId)?{...rec,trash:x.examId}:rec);st.sent[x.uid]=hsh(bare(rec));got++}}
+    else{const lh=hsh(bare(old));if(lh!==hsh(bare(rec))&&(lh===st.sent[old.uid]||(x.mod||0)>(old.mod||0))){await putBai({...rec,id:old.id,img:rec.img||old.img,trash:old.trash});st.sent[x.uid]=hsh(bare(rec));got++}}
+    st.seen[f.name]=f.modifiedTime}
+  // 3. gửi cấu hình và bài mới hoặc đã sửa
+  const used=new Set((await allBai()).map(r=>examOf(r).id)),cfg={rooms:S.rooms,exams:S.exams.filter(e=>!(e.id==='e1'&&blank(e)&&!used.has(e.id))),tpls:S.tpls||{}},ch=hsh(cfg);
+  if(st.cfg!==ch||!byName[mine]){const r=await gSave(tk,mine,JSON.stringify(cfg),byName[mine]);st.seen[mine]=r.modifiedTime;st.cfg=ch}
+  for(const x of S.rooms)st.base['r:'+x.id]=hsh(x);for(const x of S.exams)st.base['e:'+x.id]=hsh(x);
+  for(const r of await allBai()){if(!r.uid){r.uid=uid()+uid();await putBai(r)}const o={...bare(r),examId:examOf(r).id},name='tdb-bai-'+r.uid+'.json';
+    if(byName[name]&&st.sent[r.uid]===hsh(bare(r)))continue;
+    o.img=r.img?await blobUrl(r.img):null;const m=await gSave(tk,name,JSON.stringify(o),byName[name]);st.seen[name]=m.modifiedTime;st.sent[r.uid]=hsh(bare(r));put++;
+    if(put%5===0)await kvSet('tds',st)}
+  await kvSet('tds',st);return{got,put}}
+function syncBtn(show){let b=$('#gre');if(!b){b=h('button',{id:'gre',class:'b p',style:'position:fixed;right:12px;bottom:84px;width:auto;z-index:8',onclick:()=>syncOn()},'🔄 Kết nối lại Drive');document.body.append(b);loadGIS().catch(()=>{})}b.hidden=!show}
+async function syncOn(){try{let id='';try{id=localStorage.getItem('gcid')||''}catch(e){}if(!id)return ask('Vào Sao lưu, dán Client ID trước.',{info:1});await loadGIS();const tk=await gToken(id);
+  gsess={tk,exp:Date.now()+55*60000};localStorage.setItem('gsess',JSON.stringify(gsess));localStorage.setItem('gauto','1');syncBtn(false);syncTick(true)}catch(e){await ask('Không kết nối được Drive: '+e.message,{info:1})}}
+function syncOff(){gsess=null;try{localStorage.removeItem('gsess');localStorage.removeItem('gauto')}catch(e){}syncBtn(false);$('#st').textContent='Đã tắt đồng bộ'}
+async function syncTick(now){if(!gauto()||syncing||(typeof scanning!=='undefined'&&scanning)||document.visibilityState!=='visible')return;
+  if(!gsess||Date.now()>gsess.exp){syncBtn(true);$('#st').textContent='Drive: cần kết nối lại';return}
+  if(!now&&Date.now()-syncAt<20000)return;syncing=true;syncAt=Date.now();
+  try{const{got,put}=await syncRun(gsess.tk);$('#st').textContent=`Đã đồng bộ ${new Date().toLocaleTimeString('vi-VN')}`+(got?` · nhận ${got}`:'')+(put?` · gửi ${put}`:'');
+    const a=document.activeElement;if(got&&!document.querySelector('.mod')&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))&&(tab==='home'||(tab==='mg'&&mg.v!=='exam')))render()}
+  catch(e){if(/ 401/.test(e.message)){gsess=null;syncBtn(true)}$('#st').textContent='Drive lỗi, sẽ thử lại'}syncing=false}
+setInterval(syncTick,5000);document.addEventListener('visibilitychange',()=>syncTick(true));
 // ---- phân tích câu hỏi (gộp mã đề theo bảng đảo câu)
 let lastQA=null;
 async function exportStats(fmt,Ex,S1,max,btn){const t=btn.textContent;btn.disabled=true;btn.textContent='Đang tạo file…';
@@ -2604,6 +2647,7 @@ const GUIDE=[
  ['Xuất bảng điểm và thống kê',['Đợt kiểm tra › Xem lại › Xuất bảng điểm: chọn Excel, PDF hoặc CSV; chọn lớp/phòng; sắp xếp theo số báo danh, mã đề hoặc lớp.','Khi đã có danh sách lớp, chọn "Chỉ bài đã chấm" hoặc "Đầy đủ theo danh sách lớp" (em chưa có bài được ghi "Chưa có bài").','Tick "Tách mỗi lớp một trang/sheet" để có từng lớp riêng. Tick "Kèm thống kê" để thêm trang tổng hợp.','Thống kê là màn riêng: Đợt kiểm tra › chọn đợt › Thống kê. Ở đó thấy bài thiếu đáp án, không đọc được, SBD lạ, SBD trùng, học sinh chưa có bài, phân bố điểm và câu làm kém nhất.']],
  ['Lưu dữ liệu',['Dữ liệu lưu ngay trên thiết bị này (trình duyệt). Xoá dữ liệu trình duyệt sẽ mất bài, danh sách và đáp án.','Sao lưu: tạo file .json (kèm hoặc không kèm ảnh phiếu), cất vào Google Drive, Zalo hoặc email. Nên sao lưu mỗi tuần và sau mỗi đợt chấm.','Chuyển sang máy khác: sao lưu ở máy cũ, rồi Khôi phục ở máy mới.']],
  ['Chấm không cần danh sách',['Bài chưa có tên sẽ hiện ảnh dòng họ tên cắt từ phiếu trong Xem lại.','Cắt lệch thì bấm Chỉnh vùng cắt, kéo khung quanh chỗ ghi tên rồi Lưu vùng cắt. Bấm Mặc định để trở về khung của mẫu.','Khi xuất Excel hoặc PDF, giữ tick "Chèn ảnh cắt tên" để bảng điểm có ảnh tên. CSV không chứa được ảnh.','Trong Excel ảnh nằm nổi trên ô, không chạy theo khi sắp xếp lại: hãy chọn thứ tự ngay trong app trước khi xuất.']],
+ ['Tự đồng bộ điện thoại và máy tính',['Làm trên cả hai máy: Trang chủ › Sao lưu, dán cùng một Client ID, bấm \"Tự đồng bộ\" và đăng nhập cùng tài khoản Google.','Giữ app mở trên cả hai máy. Bài chấm xong sẽ sang máy kia sau ít giây đến vài chục giây.','Khoảng 55 phút Google hết phiên: bấm \"Kết nối lại Drive\".','Xoá bài hoặc đợt ở máy này không xoá ở máy kia.']],
  ['Chấm nhiều máy',['Đợt kiểm tra › chọn đợt › Chấm nhiều máy. Mỗi máy đặt một tên riêng.','Máy chính: nhập xong đáp án và danh sách, bấm Gửi đợt cho máy khác rồi gửi file.','Máy phụ: Chọn file nhận, chấm bài vào đúng đợt đó, rồi bấm Nộp bài (kèm ảnh) và gửi file về.','Máy chính: Chọn file nhận, chọn một hay nhiều file nộp bài. Nộp lại nhiều lần không bị trùng, bài sửa tay mới hơn được cập nhật.','Đổi đáp án thì gửi lại file đợt. Bài đã xoá không tự xoá ở máy kia. Nên chia bài theo lớp hoặc phòng để không chấm trùng.']],
  ['Cài đặt',['Bấm ⚙️ ở góc trên.','Khi chấm: tốc độ tự chụp, đọc điểm, tiếng bíp, rung. Giao diện: nền sáng, tối, cỡ chữ. Tên máy dùng cho chấm nhiều máy.','Thông tin in trên bảng điểm: trường, tổ, giáo viên chấm. Mặc định cho đợt mới: chọn một đợt làm mẫu.','Dữ liệu trên máy: xem dung lượng, bấm Giữ dữ liệu bền để hạn chế trình duyệt tự xoá, chọn số ngày nhắc sao lưu.']],
  ['Lỗi thường gặp',['"Thiếu góc …": một ô đen bị che hoặc cắt khỏi ảnh. Chụp lại.','Đọc sai hàng loạt: ảnh ám màu hoặc quá tối. Chụp lại nơi đủ sáng.','"Chưa có đáp án mã đề": vào đợt kiểm tra, thêm mã đề đó và nhập đáp án; điểm tự cập nhật.','Mở lần đầu hơi lâu vì tải bộ đọc ảnh (khoảng 13 MB), cần mạng.']],['Đề sai, đổi đáp án, phiếu scan ngược',['Đợt kiểm tra › Đáp án › bấm Sửa đáp án › Phần I: chạm nhiều chữ cái để chấp nhận nhiều đáp án đúng (ví dụ A và B). Chạm ★ để hủy câu, cho điểm tất cả học sinh.','Phần III: nhiều đáp án đúng ngăn cách bằng dấu |, ví dụ 19,3|19,30. Gõ * để hủy câu.','Sửa đáp án xong, Đợt kiểm tra › Xem lại › Chấm lại cả đợt để xem bao nhiêu bài tăng hoặc giảm điểm rồi cập nhật.','Phiếu scan hoặc chụp bị đặt ngược 180° hoặc quay ngang 90° được tự xoay, kết quả chấm ghi chú "đã tự xoay phiếu".','Bật 🔊 Đọc điểm ở màn Chấm bài hoặc trong màn camera để máy đọc tên và điểm sau mỗi lần chấm (cần điện thoại có giọng đọc tiếng Việt).','Nút Huỷ bài vừa chấm hiện ngay sau mỗi lần chụp. Ảnh quá mờ hoặc thiếu sáng được cảnh báo, các bài đó nằm trong Soát bài nghi ngờ.']],
