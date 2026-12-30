@@ -1657,11 +1657,14 @@ async function paperCanvas(r){
   const SERIF="'Times New Roman',Times,serif",BLUE='#1b3fa0',GRN='#1f7a4d',RED='#b3263e',GBG='#e6f4ea',RBG='#fde8e8',NBG='#eef0f4';
   const T=(v,px,py,size,col,bold,al2,fam)=>{g.font=(bold?'bold ':'')+size+'px '+(fam||SERIF);g.fillStyle=col||'#111';g.textAlign=al2||'left';g.fillText(v,px,py)};
   const box=(px,py,w,h,txt,bg,col,bold,size)=>{g.fillStyle=bg;g.fillRect(px,py,w,h);g.strokeStyle='#d7dae0';g.lineWidth=1;g.strokeRect(px,py,w,h);T(txt,px+w/2,py+h/2+1,size||23,col,bold,'center')};
-  T('PHIẾU CHẤM CHI TIẾT — SBD '+(r.sbd||'?'),620,70,44,BLUE,true,'center');
-  const f2=(v)=>K?fmt(v):'–',sub=[`Mã đề: ${r.made||'?'}  |  Điểm P1: ${f2(sc.p1)}   Điểm P2: ${f2(sc.p2)}   Điểm P3: ${f2(sc.p3)}  |  `,`${C.essay_max?'Tự luận: '+fmt(+r.tl||0)+'  |  ':''}TỔNG ĐIỂM: ${f2(sc.total)} / ${fmt(mx)}`];
-  g.font='26px '+SERIF;const w0=g.measureText(sub[0]).width;g.font='26px '+SERIF;const w1=g.measureText(sub[1]).width,sx=620-(w0+w1)/2;T(sub[0],sx,128,26,'#111',false,'left');T(sub[1],sx+w0,128,26,BLUE,false,'left');
-  if(st.name)T('Họ tên: '+st.name+(st.cls?'   Lớp: '+st.cls:''),620,164,24,'#555',false,'center');
-  const top=200,f=Math.min(540/pic.width,(1754-top-40)/pic.height);g.drawImage(pic,50,top,pic.width*f,pic.height*f);
+  const rect=(x,y,w,h_,bg,r_)=>{g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(x,y,w,h_,r_||14):g.rect(x,y,w,h_);g.fill()},S_='sans-serif';
+  rect(0,0,1240,78,'#1d6fe0',1);T('PHIẾU CHẤM CHI TIẾT',620,29,36,'#fff',true,'center',S_);T([(S.info||{}).school,E.name].filter(Boolean).join(' · '),620,61,20,'#fff',false,'center',S_);
+  rect(30,88,1180,110,'#eef6ff',16);T(st.name||'(chưa có họ tên)',52,118,34,'#123c8c',true,'left',S_);
+  let cx=52;[['SBD',r.sbd||'?','#0f766e'],['Lớp',st.cls||roomName(r.roomId)||'—','#7c3aed'],['Mã đề',r.made||'?','#c2410c']].forEach(([l,v,col])=>{g.font='22px '+S_;const w1=g.measureText(l+': ').width;g.font='bold 26px '+S_;const w=w1+g.measureText(String(v)).width+28;rect(cx,148,w,40,'#fff',10);T(l+': ',cx+14,169,22,'#556',false,'left',S_);T(String(v),cx+14+w1,169,26,col,true,'left',S_);cx+=w+12});
+  rect(970,96,228,94,'#fff',14);T(K?fmt(sc.total):'–',1084,132,54,'#d11f45',true,'center',S_);T('/'+fmt(mx)+' điểm',1084,171,20,'#64748b',false,'center',S_);
+  const parts=[['Phần I',K?fmt(sc.p1):'–','#e7f0ff','#1d4ed8'],['Phần II',K?fmt(sc.p2):'–','#e6f6ec','#15803d'],['Phần III',K?fmt(sc.p3):'–','#fff1e2','#c2410c']];if(C.essay_max)parts.push(['Tự luận',r.tl==null?'–':fmt(+r.tl),'#f3eaff','#7c3aed']);
+  const bw=(1180-(parts.length-1)*12)/parts.length;parts.forEach(([l,v,bg,col],i)=>{const x=30+i*(bw+12);rect(x,208,bw,48,bg,12);T(l+': '+v,x+bw/2,233,25,col,true,'center',S_)});
+  const top=270,f=Math.min(540/pic.width,(1754-top-40)/pic.height);g.drawImage(pic,50,top,pic.width*f,pic.height*f);
   const X=640,CW=570;let y=top;
   if(n1){T('Phần I',X,y+16,32,'#111',true);y+=44;const per=5,cw=CW/per,rh=38;
     for(let q=1;q<=n1;q++){const gv=A.part1_answers[q]||'-',kk=K&&K.part1[q],i=q-1,px=X+(i%per)*cw,py=y+Math.floor(i/per)*rh;
@@ -2354,7 +2357,7 @@ async function fixDups(examId){const ov=overlay(),urls=[];
           h('button',{class:'b',onclick:async()=>{const v=await ask('Số báo danh đúng của bài này:',{input:r.sbd,mode:'numeric',ok:'Lưu'});if(!v||v===r.sbd)return;r.sbd=v;r.edited=true;r.mod=Date.now();await putBai(r);seenC=null;await show()}},'Sửa SBD bài này'))})),
       h('button',{class:'b',onclick:ov.close},'Đóng'))};
   await show()}
-const APPVER='v138';
+const APPVER='v139';
 async function checkUpdate(btn){const say=m=>ask(m,{info:1}),label=btn.textContent;
   if(!('serviceWorker' in navigator)||!location.protocol.startsWith('http'))return say('Bản này không lưu sẵn trên máy. Đóng rồi mở lại là có bản mới nhất.');
   if(!navigator.onLine)return say('Đang không có mạng. Hãy kết nối mạng rồi thử lại.');
