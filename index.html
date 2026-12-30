@@ -2,8 +2,8 @@
 <html lang="vi"><head><meta charset="utf-8">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#b3263e">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png?v=3">
+<link rel="apple-touch-icon" href="icon-192.png?v=3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Chấm trắc nghiệm">
@@ -1902,13 +1902,17 @@ async function sendResult(btn,{r,E,C,k,s,st,canvas,warn}){
     const text=(t,x,y,size,color,bold,align,max)=>{g.font=(bold?'bold ':'')+size+'px sans-serif';g.fillStyle=color;g.textAlign=align||'left';g.fillText(t,x,y,max)};
     g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#1d6fe0';g.fillRect(0,0,W,100);g.textBaseline='middle';
     text('PHIẾU BÁO KẾT QUẢ',W/2,36,34,'#fff',true,'center');text([(S.info||{}).school,E.name].filter(Boolean).join(' · '),W/2,76,24,'#fff',false,'center',W-40);
-    let named=false;if(st.name){text(st.name,30,145,38,'#111',true,'left',640);named=true}
-    else if(!E.cropOff){try{const im=new Image();im.src=await cropURL(r);await im.decode();const z=Math.min(640/im.width,80/im.height);g.drawImage(im,30,112,im.width*z,im.height*z);named=true}catch(e){}}
-    if(!named)text('(chưa có họ tên)',30,145,30,'#777');
-    text('SBD: '+(r.sbd||'?')+'   ·   Lớp: '+(st.cls||roomName(r.roomId)||'—')+'   ·   Mã đề: '+(r.made||'?'),30,222,25,'#333',false,'left',660);
-    text('Ngày chấm: '+new Date(r.ts||Date.now()).toLocaleDateString('vi-VN'),30,262,22,'#666');
-    g.fillStyle='#f3f6fb';g.fillRect(720,118,250,170);text(F(s.total),845,190,76,'#1d6fe0',true,'center',230);text('/'+F(OMR.maxTotalScore(C))+' điểm',845,256,24,'#555',false,'center');
-    [['Phần I',s.p1],['Phần II',s.p2],['Phần III',s.p3]].forEach(([l,v],i)=>{const x=30+i*320;g.fillStyle='#f3f6fb';g.fillRect(x,310,300,62);text(l+': '+F(v),x+150,342,28,'#111',true,'center')});
+    const rect=(x,y,w,h_,bg,r_)=>{g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(x,y,w,h_,r_||14):g.rect(x,y,w,h_);g.fill()};
+    rect(16,112,968,180,'#eef6ff',18);
+    let named=false;if(st.name){text(st.name,34,150,38,'#123c8c',true,'left',650);named=true}
+    else if(!E.cropOff){try{const im=new Image();im.src=await cropURL(r);await im.decode();const z=Math.min(640/im.width,70/im.height);g.drawImage(im,34,118,im.width*z,im.height*z);named=true}catch(e){}}
+    if(!named)text('(chưa có họ tên)',34,150,30,'#777');
+    let px=34;[['SBD',r.sbd||'?','#0f766e'],['Lớp',st.cls||roomName(r.roomId)||'—','#7c3aed'],['Mã đề',r.made||'?','#c2410c']].forEach(([l,v,col])=>{const t=l+': ';g.font='24px sans-serif';const w1=g.measureText(t).width;g.font='bold 28px sans-serif';const w=Math.min(w1+g.measureText(String(v)).width+28,240);
+      rect(px,188,w,46,'#fff',10);text(t,px+14,212,24,'#566');text(String(v),px+14+w1,212,28,col,true,'left',w-w1-28);px+=w+12});
+    text('Ngày chấm: '+new Date(r.ts||Date.now()).toLocaleDateString('vi-VN'),34,264,21,'#64748b');
+    rect(720,124,248,156,'#fff',16);text(F(s.total),844,190,72,'#d11f45',true,'center',228);text('/'+F(OMR.maxTotalScore(C))+' điểm',844,250,24,'#64748b',false,'center');
+    const parts=[['Phần I',s.p1,'#e7f0ff','#1d4ed8'],['Phần II',s.p2,'#e6f6ec','#15803d'],['Phần III',s.p3,'#fff1e2','#c2410c']];if(C.essay_max)parts.push(['Tự luận',r.tl==null?null:+r.tl,'#f3eaff','#7c3aed']);
+    const bw=(968-(parts.length-1)*14)/parts.length;parts.forEach(([l,v,bg,col],i)=>{const x=16+i*(bw+14);rect(x,306,bw,68,bg,12);text(l+': '+(v==null?'–':F(v)),x+bw/2,341,28,col,true,'center',bw-16)});
     text('Xanh: đúng · Đỏ: sai · Cam: đáp án đúng',W/2,405,22,'#555',false,'center');
     g.drawImage(canvas,0,HH,W,c.height-HH);
     const blob=await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('không tạo được ảnh')),'image/jpeg',.9));
@@ -2248,7 +2252,7 @@ async function multiBox(E){let close;const rows=(await allBai()).filter(r=>examO
     step('#d2700f','📨','2. Máy phụ','Nhận file đợt, chấm bài, rồi gửi bài về máy chính.','Nộp bài (kèm ảnh)',send('nop')),
     step('#1f8a5b','📥','3. Nhận file','Máy phụ chọn file đợt. Máy chính chọn một hay nhiều file nộp bài.','Chọn file nhận',()=>fi.click()),fi,
     rows.length?h('div',{class:'muted',style:'margin-top:8px;text-align:left'},'Bài trong đợt: '+Object.entries(by).map(([k,v])=>k+' '+v).join(' · ')):'',
-    h('button',{class:'b sm',onclick:()=>close()},'Đóng'))}
+    h('button',{class:'b',style:'background:linear-gradient(135deg,#0e7490,#4f46e5);color:#fff;border:0;margin-top:12px;font-weight:700;box-shadow:0 4px 12px #4f46e555',onclick:()=>close()},'✕ Đóng'))}
 /** SheetJS không chèn được ảnh: thêm phần hình vẽ vào file xlsx (mỗi ảnh một ô cột Họ và tên). */
 async function xlsxPictures(data,t){const zip=await JSZip.loadAsync(data),E=9525,NS='http://schemas.openxmlformats.org/',R=NS+'officeDocument/2006/relationships';let pic=0,types='';
   for(let gi=0;gi<t.groups.length;gi++){let anchors='',rels='',n=0;
@@ -2350,7 +2354,7 @@ async function fixDups(examId){const ov=overlay(),urls=[];
           h('button',{class:'b',onclick:async()=>{const v=await ask('Số báo danh đúng của bài này:',{input:r.sbd,mode:'numeric',ok:'Lưu'});if(!v||v===r.sbd)return;r.sbd=v;r.edited=true;r.mod=Date.now();await putBai(r);seenC=null;await show()}},'Sửa SBD bài này'))})),
       h('button',{class:'b',onclick:ov.close},'Đóng'))};
   await show()}
-const APPVER='v133';
+const APPVER='v138';
 async function checkUpdate(btn){const say=m=>ask(m,{info:1}),label=btn.textContent;
   if(!('serviceWorker' in navigator)||!location.protocol.startsWith('http'))return say('Bản này không lưu sẵn trên máy. Đóng rồi mở lại là có bản mới nhất.');
   if(!navigator.onLine)return say('Đang không có mạng. Hãy kết nối mạng rồi thử lại.');
@@ -2669,22 +2673,26 @@ const GUIDE=[
  ['Cài đặt',['Bấm ⚙️ ở góc trên.','Khi chấm: tốc độ tự chụp, đọc điểm, tiếng bíp, rung. Giao diện: nền sáng, tối, cỡ chữ. Tên máy dùng cho chấm nhiều máy.','Thông tin in trên bảng điểm: trường, tổ, giáo viên chấm. Mặc định cho đợt mới: chọn một đợt làm mẫu.','Dữ liệu trên máy: xem dung lượng, bấm Giữ dữ liệu bền để hạn chế trình duyệt tự xoá, chọn số ngày nhắc sao lưu.']],
  ['Lỗi thường gặp',['"Thiếu góc …": một ô đen bị che hoặc cắt khỏi ảnh. Chụp lại.','Đọc sai hàng loạt: ảnh ám màu hoặc quá tối. Chụp lại nơi đủ sáng.','"Chưa có đáp án mã đề": vào đợt kiểm tra, thêm mã đề đó và nhập đáp án; điểm tự cập nhật.','Mở lần đầu hơi lâu vì tải bộ đọc ảnh (khoảng 13 MB), cần mạng.']],['Đề sai, đổi đáp án, phiếu scan ngược',['Đợt kiểm tra › Đáp án › bấm Sửa đáp án › Phần I: chạm nhiều chữ cái để chấp nhận nhiều đáp án đúng (ví dụ A và B). Chạm ★ để hủy câu, cho điểm tất cả học sinh.','Phần III: nhiều đáp án đúng ngăn cách bằng dấu |, ví dụ 19,3|19,30. Gõ * để hủy câu.','Sửa đáp án xong, Đợt kiểm tra › Xem lại › Chấm lại cả đợt để xem bao nhiêu bài tăng hoặc giảm điểm rồi cập nhật.','Phiếu scan hoặc chụp bị đặt ngược 180° hoặc quay ngang 90° được tự xoay, kết quả chấm ghi chú "đã tự xoay phiếu".','Bật 🔊 Đọc điểm ở màn Chấm bài hoặc trong màn camera để máy đọc tên và điểm sau mỗi lần chấm (cần điện thoại có giọng đọc tiếng Việt).','Nút Huỷ bài vừa chấm hiện ngay sau mỗi lần chụp. Ảnh quá mờ hoặc thiếu sáng được cảnh báo, các bài đó nằm trong Soát bài nghi ngờ.']],
  ['Chấm PDF, soát bài, trùng SBD',['Chấm bài › Ảnh hoặc PDF: chọn file scan, app chấm lần lượt từng trang.','Trang chưa chấm được hiện kèm ảnh nhỏ: bấm "Chấm lại" hoặc "Bỏ". Danh sách này mất khi đóng app, hãy xử lý ngay.','Soát bài nghi ngờ: xem nhanh các bài có ô tô mờ, tô nhiều đáp án hoặc ảnh kém.','Khi trùng số báo danh: chọn "Giữ bài này" hoặc sửa lại số báo danh cho đúng.']],
- ['Đáp án nhanh và mẫu phiếu',['Đáp án có thể nhập từ Excel, gõ liền bằng Nhập nhanh, hoặc nhận bằng mã QR.','Với bốn mẫu có sẵn, app tạo được file PDF phiếu đã tô đáp án (mỗi mã đề một trang) để gửi học sinh xem.','Trang chủ › Mẫu phiếu: xem, tải phiếu in, hoặc tạo mẫu mới (nhập số câu để dựng lưới, hay chụp phiếu trống rồi đánh dấu ô tô).']]];
+ ['Đáp án nhanh và mẫu phiếu',['Đáp án có thể nhập từ Excel, gõ liền bằng Nhập nhanh, hoặc nhận bằng mã QR.','Với bốn mẫu có sẵn, app tạo được file PDF phiếu đã tô đáp án (mỗi mã đề một trang) để gửi học sinh xem.','Trang chủ › Mẫu phiếu: xem, tải phiếu in, hoặc tạo mẫu mới (nhập số câu để dựng lưới, hay chụp phiếu trống rồi đánh dấu ô tô).']],
+ ['Đề có tự luận',['Đợt kiểm tra › chọn đợt › Thiết lập đợt: nhập \"Điểm tối đa\" ở mục Tự luận (để 0 nếu không có).','App không tự co điểm: chỉnh điểm mỗi câu trắc nghiệm để tổng cả đề đúng thang 10.','Chấm trắc nghiệm trước, rồi vào Xem lại › Nhập điểm tự luận. Bấm Enter để sang học sinh kế.','Điểm tổng gồm cả hai phần; bảng điểm xuất ra có thêm cột Tự luận. Chấm lại hoặc thay bài thì kiểm tra lại điểm tự luận.']],
+ ['In phiếu có sẵn số báo danh',['Lớp học › chọn lớp › In phiếu có SBD, họ tên, rồi chọn một trong bốn mẫu có sẵn.','Mỗi học sinh một trang, đã tô số báo danh; mã đề học sinh tự tô.','Khi in chọn \"Kích thước thực\" (100%). In thử một tờ và chấm thử trước khi in cả lớp.','Mẫu phiếu tự tạo chưa in được số báo danh.']],
+ ['Gửi kết quả và in bảng điểm',['Mở một bài › Gửi kết quả: tạo ảnh phiếu báo điểm, bấm Chia sẻ rồi chọn Zalo.','Máy không chia sẻ trực tiếp được thì lưu ảnh rồi gửi.','Tên trường, tổ, giáo viên chấm: nhập ở Cài đặt › Thông tin in trên bảng điểm.','PDF bảng điểm: tiêu đề chỉ ở trang đầu, các trang sau là bảng nối tiếp.']],
+ ['Cài app ra màn hình và cập nhật',['Android: mở link app bằng Chrome › menu ⋮ › Cài đặt và tạo lối tắt (hoặc Thêm vào màn hình chính).','iPhone: mở bằng Safari › nút Chia sẻ › Thêm vào MH chính.','Không cài từ trình duyệt trong Zalo hay Messenger.','Có bản mới: Cài đặt › Phiên bản › Tải bản mới. Trước đó nên sao lưu.']]];
 const vGuide=async()=>gMenu();
 const vSheets=async()=>gd.v==='new'?gNew():gd.v==='photo'?gPhoto():sheetMenu();
-const GCOL=[['#1d6fe0','🚀'],['#0e9aa7','📷'],['#1f8a5b','✅'],['#7a4fd0','👥'],['#e07a1d','📊'],['#a8741a','💾'],['#c0392b','⚠️'],['#b5307a','🛠️'],['#0e7490','🪪'],['#2563eb','🔁'],['#7b8aa3','⚙️'],['#be4b12','📄'],['#4d7c0f','🔑']],TABC={'Chấm bài':'#1d6fe0','Bài':'#1f8a5b','Quản lý':'#10b0b0','Hướng dẫn':'#7a4fd0'};
+const GCOL=[['#1d6fe0','🚀'],['#0e9aa7','📷'],['#1f8a5b','✅'],['#7a4fd0','👥'],['#e07a1d','📊'],['#a8741a','💾'],['#c0392b','⚠️'],['#b5307a','🛠️'],['#0e7490','🪪'],['#2563eb','🔁'],['#7b8aa3','⚙️'],['#be4b12','📄'],['#4d7c0f','🔑'],['#7c3aed','✍️'],['#0e7490','🖨️'],['#be185d','📤'],['#0f766e','📲']],TABC={'Chấm bài':'#1d6fe0','Bài':'#1f8a5b','Quản lý':'#10b0b0','Hướng dẫn':'#7a4fd0'};
 const RICH=/(Tab )(Quản lý|Chấm bài|Bài|Hướng dẫn)|(Quản lý|Chấm bài|Bài)(?= ›)|(› )([^›:,.;()]+)|"([^"]+)"|(Chụp lại|chụp lại|không chấm|mất bài|bài, danh sách và đáp án)|(Sửa tay đáp án|Đọc lại bài này|Chụp bằng camera|Chụp phiếu|Chọn ảnh có sẵn|Xuất bảng điểm|Thống kê|Chọn bài lỗi|Xoá đã chọn|Sao lưu và khôi phục|Khôi phục|Excel|CSV UTF-8|SBD|4 góc|4 ô đen)/g;
 function rich(t){const out=[];let i=0,m;RICH.lastIndex=0;while((m=RICH.exec(t))){if(m.index>i)out.push(t.slice(i,m.index));
   if(m[2])out.push(m[1],h('span',{class:'tn',style:'color:'+TABC[m[2]]},m[2]));else if(m[3])out.push(h('span',{class:'tn',style:'color:'+TABC[m[3]]},m[3]));
   else if(m[5])out.push(m[4],h('span',{class:'hl'},m[5]));else if(m[6])out.push(h('span',{class:'hl'},'“'+m[6]+'”'));
   else if(m[7])out.push(h('span',{class:'hr'},m[7]));else out.push(h('span',{class:'hl'},m[8]));i=m.index+m[0].length}
   if(i<t.length)out.push(t.slice(i));return out}
-const GNEW=['Chấm không cần danh sách','Chấm nhiều máy','Cài đặt','Chấm PDF, soát bài, trùng SBD','Đáp án nhanh và mẫu phiếu'];
+const GNEW=['Chấm không cần danh sách','Chấm nhiều máy','Cài đặt','Chấm PDF, soát bài, trùng SBD','Đáp án nhanh và mẫu phiếu','Đề có tự luận','In phiếu có sẵn số báo danh','Gửi kết quả và in bảng điểm','Cài app ra màn hình và cập nhật'];
 const gcol=(t,i)=>{const n=GNEW.indexOf(t);return GCOL[n>=0?8+n:i>6?i-3:i]};
 const gShot=(ok,label,tf,dark)=>`<figure class="${ok?'ok':'no'}"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="8" fill="#56616c"/><g transform="${tf}"><rect x="22" y="12" width="56" height="76" fill="#fff"/><path d="M26 16h7v7h-7zM67 16h7v7h-7zM26 77h7v7h-7zM67 77h7v7h-7z" fill="#000"/><path d="M32 34h36M32 44h36M32 54h36M32 64h36" stroke="#d0607a" stroke-width="4" stroke-dasharray="4 5"/></g>${dark?'<path d="M0 100V35L75 100z" fill="#000" opacity=".6"/>':''}</svg><figcaption>${ok?'✓':'✕'} ${label}</figcaption></figure>`;
 function gShots(){const d=h('div',{class:'gshots'});d.innerHTML=gShot(1,'Đủ 4 góc, thẳng','')+gShot(0,'Mất góc','translate(30 14)')+gShot(0,'Bị bóng','',1);return d}
 function gMenu(){
-  const steps=[['Tạo lớp','Nạp danh sách học sinh, bỏ qua được','#0e9aa7',()=>openList('rooms')],['Tạo đợt và đáp án','Chọn phiếu, điểm, nhập đáp án theo mã đề','#1f8a5b',()=>openList('exams')],['Chấm bài','Chụp tự động, ảnh hoặc PDF','#1d6fe0',()=>goTab('cap')],['Xem lại và xuất điểm','Soát bài, thống kê, Excel hoặc PDF','#d2700f',()=>openList('exams')]];
+  const steps=[['Tạo lớp','Nạp danh sách học sinh, bỏ qua được','#0e9aa7',()=>openList('rooms')],['Tạo đợt và đáp án','Chọn phiếu, điểm, nhập đáp án theo mã đề','#1f8a5b',()=>openList('exams')],['Chấm bài','Chụp tự động, ảnh hoặc PDF','#1d6fe0',()=>goTab('cap')],['Xem lại và xuất điểm','Soát bài, tự luận, thống kê, Excel hoặc PDF','#d2700f',()=>openList('exams')]];
   const list=GUIDE.map(([t,items],i)=>{const [c,ic]=gcol(t,i),d=h('details',{class:'gdd',style:'--g:'+c},h('summary',{},h('span',{class:'gic','aria-hidden':'true'},ic),h('span',{},t)),t==='Chụp phiếu đúng cách'?gShots():'',h(i?'ul':'ol',{},items.map(x=>h('li',{},...rich(x)))));d._k=fold(t+' '+items.join(' '));return d});
   const none=h('div',{class:'muted',hidden:''},'Không có mục nào khớp. Thử từ khác, ví dụ: đáp án, sao lưu, PDF.');
   const find=h('input',{type:'search',placeholder:'Tìm trong hướng dẫn, ví dụ: sao lưu',oninput:e=>{const q=fold(e.target.value.trim());let n=0;list.forEach(d=>{const ok=d._k.includes(q);d.hidden=!ok;d.open=!!q&&ok;if(ok)n++});none.hidden=n>0}});
