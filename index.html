@@ -1371,21 +1371,22 @@ return detectCore;
   const COLS = [['STT', 60, 'c'], ['SBD', 130, 'c'], ['Họ và tên', 330, 'l'], ['Lớp', 120, 'c'], ['Mã đề', 90, 'c'], ['Phần I', 80, 'c'], ['Phần II', 80, 'c'], ['Phần III', 80, 'c'], ['Tổng', 90, 'c']];
   function pdf(t, S, o, deps) {
     const pages = []; let P = null;
-    const pic = t.groups.some(g => g.rows.some(x => x.crop)), ml = pic ? 30 : ML, rh = pic ? 56 : RH, cols0 = pic ? COLS.map(c => c[0] === 'Họ và tên' ? [c[0], 440, c[2]] : c[0] === 'Lớp' ? [c[0], 100, c[2]] : c) : COLS, es = headTL(t), cols = es ? cols0.slice(0, -1).map(c => c[0] === 'Họ và tên' ? [c[0], c[1] - 100, c[2]] : c).concat([['Tự luận', 100, 'c'], cols0[cols0.length - 1]]) : cols0;
+    const pic = t.groups.some(g => g.rows.some(x => x.crop)), rh = pic ? 56 : RH, cols0 = pic ? COLS.map(c => c[0] === 'Họ và tên' ? [c[0], 440, c[2]] : c[0] === 'Lớp' ? [c[0], 100, c[2]] : c) : COLS, es = headTL(t), cols = es ? cols0.slice(0, -1).map(c => c[0] === 'Họ và tên' ? [c[0], c[1] - 100, c[2]] : c).concat([['Tự luận', 100, 'c'], cols0[cols0.length - 1]]) : cols0, ml = (PW - cols.reduce((a, c) => a + c[1], 0)) / 2;
     const fit = (g, s, w) => { if (g.measureText(s).width <= w) return s; while (s.length > 1 && g.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…' };
     const np = (title, first) => { const c = deps.mk(PW, PH), g = c.getContext('2d'), full = first || !pages.length; g.fillStyle = '#fff'; g.fillRect(0, 0, PW, PH); g.fillStyle = '#111'; g.textBaseline = 'middle'; g.textAlign = 'center';
-      if (full) { if (o.info) { let z = 32; g.font = 'bold ' + z + 'px sans-serif'; while (z > 22 && g.measureText(o.info).width > PW - 80) g.font = 'bold ' + --z + 'px sans-serif'; g.fillText(o.info, PW / 2, 60) }
-        g.font = 'bold 36px sans-serif'; g.fillText(o.title || 'BẢNG ĐIỂM', PW / 2, 115); g.font = '24px sans-serif'; g.fillText(o.sub || '', PW / 2, 160) }
-      const t2 = title && (full || !title.endsWith('(tiếp)')); if (t2) { g.font = 'bold 26px sans-serif'; g.fillText(title, PW / 2, full ? 202 : 80) }
+      if (full) { if (o.info) { let z = 32; g.font = 'bold ' + z + 'px sans-serif'; while (z > 22 && g.measureText(o.info).width > PW - 80) g.font = 'bold ' + --z + 'px sans-serif'; g.fillStyle = '#123c8c'; g.fillText(o.info, PW / 2, 60) }
+        g.fillStyle = '#1d6fe0'; g.font = 'bold 40px sans-serif'; g.fillText(o.title || 'BẢNG ĐIỂM', PW / 2, 115); g.fillStyle = '#2f5fb3'; g.font = '24px sans-serif'; g.fillText(o.sub || '', PW / 2, 160) }
+      const t2 = title && (full || !title.endsWith('(tiếp)')); if (t2) { g.fillStyle = '#123c8c'; g.font = 'bold 26px sans-serif'; g.fillText(title, PW / 2, full ? 202 : 80) }
       P = { c, g, y: full ? 240 : t2 ? 118 : 70, no: pages.length + 1 }; pages.push(P); return P };
-    const head = () => { const g = P.g; g.fillStyle = '#e6e9ee'; g.fillRect(ml, P.y, PW - 2 * ml, rh); g.fillStyle = '#111'; g.font = 'bold 22px sans-serif'; let x = ml; cols.forEach(([h, w, al]) => { g.textAlign = al === 'l' ? 'left' : 'center'; g.fillText(h, al === 'l' ? x + 8 : x + w / 2, P.y + rh / 2); x += w }); P.y += rh };
+    const grid = () => { const g = P.g; g.strokeStyle = '#7f9bc9'; g.lineWidth = 1.5; let x = ml; cols.forEach(([, w]) => { g.strokeRect(x, P.y, w, rh); x += w }) };
+    const head = () => { const g = P.g; g.fillStyle = '#1d6fe0'; g.fillRect(ml, P.y, cols.reduce((a, c) => a + c[1], 0), rh); g.fillStyle = '#fff'; g.font = 'bold 22px sans-serif'; let x = ml; cols.forEach(([h, w]) => { g.textAlign = 'center'; g.fillText(h, x + w / 2, P.y + rh / 2); x += w }); grid(); P.y += rh };
     t.groups.forEach(gr => {
       np(gr.name ? 'Lớp / phòng: ' + gr.name : '', true); head();
       gr.rows.forEach((x, i) => {
         if (P.y + rh > PH - 90) { np(gr.name ? 'Lớp / phòng: ' + gr.name + ' (tiếp)' : ''); head() }
-        const g = P.g, v = rowOf(x, i); if (i % 2) { g.fillStyle = '#f6f7f9'; g.fillRect(ml, P.y, PW - 2 * ml, rh) }
+        const g = P.g, v = rowOf(x, i); if (i % 2) { g.fillStyle = '#eef5ff'; g.fillRect(ml, P.y, PW - 2 * ml, rh) }
         g.fillStyle = '#111'; g.font = '22px sans-serif'; let cx = ml; const cells = [v[0], v[1], v[2], v[3], v[5], fmt(v[6]), fmt(v[7]), fmt(v[8]), x.hasKey ? fmt(v[9]) : '–']; if (es) cells.splice(8, 0, x.tl === '' || x.tl === undefined ? '–' : fmt(x.tl));
-        cols.forEach(([h, w, al], k) => { g.textAlign = al === 'l' ? 'left' : 'center'; if (k === cols.length - 1) { g.font = 'bold 22px sans-serif'; if (!x.hasKey) g.fillStyle = '#999' } if (k === 2 && x.crop) { const z = Math.min((w - 12) / x.crop.naturalWidth, (rh - 6) / x.crop.naturalHeight), iw = x.crop.naturalWidth * z, ih = x.crop.naturalHeight * z; g.drawImage(x.crop, cx + 6, P.y + (rh - ih) / 2, iw, ih) } else g.fillText(fit(g, String(cells[k]), w - 14), al === 'l' ? cx + 8 : cx + w / 2, P.y + rh / 2); cx += w }); P.y += rh;
+        cols.forEach(([h, w, al], k) => { g.textAlign = al === 'l' ? 'left' : 'center'; if (k === cols.length - 1) { g.font = 'bold 22px sans-serif'; if (!x.hasKey) g.fillStyle = '#999' } if (k === 2 && x.crop) { const z = Math.min((w - 12) / x.crop.naturalWidth, (rh - 6) / x.crop.naturalHeight), iw = x.crop.naturalWidth * z, ih = x.crop.naturalHeight * z; g.drawImage(x.crop, cx + 6, P.y + (rh - ih) / 2, iw, ih) } else g.fillText(fit(g, String(cells[k]), w - 14), al === 'l' ? cx + 8 : cx + w / 2, P.y + rh / 2); cx += w }); grid(); P.y += rh;
       });
     });
     const W = PW - 2 * ML, INK = '#111', MUTE = '#555', LINE = '#9aa3b2', BAR = '#2f5fb3';
@@ -1664,7 +1665,7 @@ async function paperCanvas(r){
   rect(0,0,1240,78,'#1d6fe0',1);T('PHIẾU CHẤM CHI TIẾT',620,29,36,'#fff',true,'center',S_);T([(S.info||{}).school,E.name].filter(Boolean).join(' · '),620,61,20,'#fff',false,'center',S_);
   rect(30,88,1180,110,'#eef6ff',16);T(st.name||'(chưa có họ tên)',52,118,34,'#123c8c',true,'left',S_);
   let cx=52;[['SBD',r.sbd||'?','#0f766e'],['Lớp',st.cls||roomName(r.roomId)||'—','#7c3aed'],['Mã đề',r.made||'?','#c2410c']].forEach(([l,v,col])=>{g.font='22px '+S_;const w1=g.measureText(l+': ').width;g.font='bold 26px '+S_;const w=w1+g.measureText(String(v)).width+28;rect(cx,148,w,40,'#fff',10);T(l+': ',cx+14,169,22,'#556',false,'left',S_);T(String(v),cx+14+w1,169,26,col,true,'left',S_);cx+=w+12});
-  rect(970,96,228,94,'#fff',14);T(K?fmt(sc.total):'–',1084,132,54,'#d11f45',true,'center',S_);T('/'+fmt(mx)+' điểm',1084,171,20,'#64748b',false,'center',S_);
+  rect(970,96,228,94,'#fff',14);T(K?fmt(sc.total):'–',1084,145,62,'#d11f45',true,'center',S_);
   const parts=[['Phần I',K?fmt(sc.p1):'–','#e7f0ff','#1d4ed8'],['Phần II',K?fmt(sc.p2):'–','#e6f6ec','#15803d'],['Phần III',K?fmt(sc.p3):'–','#fff1e2','#c2410c']];if(C.essay_max)parts.push(['Tự luận',r.tl==null?'–':fmt(+r.tl),'#f3eaff','#7c3aed']);
   const bw=(1180-(parts.length-1)*12)/parts.length;parts.forEach(([l,v,bg,col],i)=>{const x=30+i*(bw+12);rect(x,208,bw,48,bg,12);T(l+': '+v,x+bw/2,233,25,col,true,'center',S_)});
   const top=270,f=Math.min(540/pic.width,(1754-top-40)/pic.height);g.drawImage(pic,50,top,pic.width*f,pic.height*f);
@@ -1711,7 +1712,7 @@ async function doExport(all,Ex,roster0,o,btn,recs){
       if(o.fmt==='pdf'&&cap){const byId=new Map((recs||[]).map(r=>[r.id,r]));let n=0;const list=t.groups.flatMap(g=>g.rows).map(x=>byId.get(x.id)).filter(r=>r&&r.img);
         for(const r of list){btn.textContent=`Đang thêm phiếu ${++n}/${list.length}…`;try{const c=await paperCanvas(r);cap.addPage('a4','p');cap.addImage(c.toDataURL('image/jpeg',0.85),'JPEG',0,0,210,297)}catch(e){}}
         if(n)data=cap.output('arraybuffer')}}
-    await saveFile(('bang-diem-'+Ex.name+'.'+ext).replace(/[\\/:*?"<>|\s]+/g,'-'),data)}
+    await saveFile(('Bảng_điểm_'+Ex.name+'.'+ext).replace(/[\\/:*?"<>|\s]+/g,'-'),data)}
   catch(e){if(e&&e.code!=='declined')await ask('Không xuất được: '+(e.message||e),{info:1})}
   btn.textContent=old}
 async function vList(){if(!S.exams.find(e=>e.id===fE))fE=S.curExam;if(fR&&!S.rooms.find(z=>z.id===fR))fR='';
@@ -1983,7 +1984,7 @@ function modal(...kids){const bg=h('div',{style:'position:fixed;inset:0;z-index:
 async function showQR(E){try{await loadLib('qrcode',LU.qr);const txt=keyPack(E);qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];const q=qrcode(0,'L');q.addData(txt);q.make();
     const n=q.getModuleCount(),sc=8,m=4,c=document.createElement('canvas');c.width=c.height=(n+2*m)*sc;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#000';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))g.fillRect((x+m)*sc,(y+m)*sc,sc,sc);
     c.style.cssText='width:100%;max-width:320px;image-rendering:pixelated';const close=modal(h('b',{},E.name),c,h('div',{class:'muted'},`Đáp án ${Object.keys(E.keys).length} mã đề. Máy khác vào Đợt kiểm tra › Đáp án › ⋯ › Quét QR nhận đáp án, hoặc gửi ảnh QR này cho họ.`),
-      h('button',{class:'b p',onclick:()=>c.toBlob(async b=>{try{await saveFile('qr-dap-an-'+E.name.replace(/[\\/:*?"<>|\s]+/g,'-')+'.png',new Uint8Array(await b.arrayBuffer()))}catch(e){}})},'Lưu ảnh QR'),h('button',{class:'b',onclick:()=>close()},'Đóng'))
+      h('button',{class:'b p',onclick:()=>c.toBlob(async b=>{try{await saveFile('QR_Đáp_án_'+E.name.replace(/[\\/:*?"<>|\s]+/g,'-')+'.png',new Uint8Array(await b.arrayBuffer()))}catch(e){}})},'Lưu ảnh QR'),h('button',{class:'b',onclick:()=>close()},'Đóng'))
   }catch(e){ask(/overflow|too long|code length/i.test(e.message||e)?'Dữ liệu quá nhiều cho một mã QR. Hãy dùng Xuất Excel đáp án.':'Không tạo được mã QR: '+(e.message||e),{info:1})}}
 async function scanQR(E){await loadLib('jsQR',LU.jsqr);const dec=(c,w,h2)=>{const d=c.getContext('2d').getImageData(0,0,w,h2);return jsQR(d.data,w,h2)};
   const st=h('div',{class:'muted'},'Đưa mã QR vào khung hình…'),video=h('video',{playsinline:'',muted:'',style:'width:100%;border-radius:12px;background:#000'});let stream,stop=false,close;
@@ -1999,7 +2000,7 @@ async function keysExcel(E){await loadLib('XLSX',LU.XLSX);const C=E.cfg,codes=Ob
   for(let q=1;q<=C.n1;q++)a.push(['I.'+q,...codes.map(c=>E.keys[c].part1[q]||'')]);
   for(let q=1;q<=C.n2;q++)a.push(['II.'+q,...codes.map(c=>E.keys[c].part2[q]==='*'?'*':ds(E.keys[c].part2[q]||{}))]);
   for(let q=1;q<=C.n3;q++)a.push(['III.'+q,...codes.map(c=>E.keys[c].part3[q]||'')]);
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),'DapAn');await saveFile('dap-an-'+E.name.replace(/[\\/:*?"<>|\s]+/g,'-')+'.xlsx',new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'})))}
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),'DapAn');await saveFile('Đáp_án_'+E.name.replace(/[\\/:*?"<>|\s]+/g,'-')+'.xlsx',new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'})))}
 async function vExam(E){const T=TPL[E.tpl],C=E.cfg=Object.assign(dflt(E.tpl),E.cfg),mx=[T.phan1.num_questions,T.phan2.num_questions,T.phan3.num_questions];
   const nb=(await allBai().catch(()=>[])).filter(r=>examOf(r).id===E.id).length,codes=Object.keys(E.keys).sort();if(!codes.includes(curMade))curMade=codes[0]||null;
   const root=h('div',{});
@@ -2360,7 +2361,7 @@ async function fixDups(examId){const ov=overlay(),urls=[];
           h('button',{class:'b',onclick:async()=>{const v=await ask('Số báo danh đúng của bài này:',{input:r.sbd,mode:'numeric',ok:'Lưu'});if(!v||v===r.sbd)return;r.sbd=v;r.edited=true;r.mod=Date.now();await putBai(r);seenC=null;await show()}},'Sửa SBD bài này'))})),
       h('button',{class:'b',onclick:ov.close},'Đóng'))};
   await show()}
-const APPVER='v140';
+const APPVER='v144';
 async function checkUpdate(btn){const say=m=>ask(m,{info:1}),label=btn.textContent;
   if(!('serviceWorker' in navigator)||!location.protocol.startsWith('http'))return say('Bản này không lưu sẵn trên máy. Đóng rồi mở lại là có bản mới nhất.');
   if(!navigator.onLine)return say('Đang không có mạng. Hãy kết nối mạng rồi thử lại.');
@@ -2423,7 +2424,7 @@ async function keySheet(E){const id=E.tpl,T=TPL[id],P=PRE[id];
       if(marks.length!==first.length)notes.push('Phần III câu '+q+': đáp án '+first+' (không tô đủ được trên phiếu)');else if(alts.length>1)notes.push('Phần III câu '+q+': chấp nhận '+alts.join(' hoặc '))}
     g.fillStyle='#c0101f';g.textAlign='center';g.textBaseline='alphabetic';g.font=Math.round(15*k)+'px sans-serif';if(notes.length)g.fillText(notes.join('  ·  '),c.width/2,c.height-7*k,c.width-40*k);
     if(i)out.addPage([v0.width,v0.height],land?'l':'p');const u=c.toDataURL('image/jpeg',.86);if(!i)preview=u;out.addImage(u,'JPEG',0,0,v0.width,v0.height)}
-  showResult(new Blob([out.output('arraybuffer')],{type:'application/pdf'}),'dap-an-'+safeName(E.name)+'.pdf','Gửi đáp án · '+codes.length+' mã đề',preview)}
+  showResult(new Blob([out.output('arraybuffer')],{type:'application/pdf'}),'Đáp_án_'+E.name.replace(/[\\/:*?"<>|\s]+/g,'_')+'.pdf','Gửi đáp án · '+codes.length+' mã đề',preview)}
 /** Độ lệch [dx, dy] từ toạ độ mẫu p đến tâm vòng tròn in trên ảnh (bán kính khoảng R). */
 function ringOffset(bm,p,R){const half=Math.ceil(R*2.6),n=2*half+1,c=ringOffset.c||(ringOffset.c=document.createElement('canvas'));c.width=c.height=n;
   const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,n,n);g.drawImage(bm,Math.round(p[0])-half,Math.round(p[1])-half,n,n,0,0,n,n);
