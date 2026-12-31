@@ -1517,7 +1517,8 @@ function importBox(E,T){
     if(/mã/i.test(a[0][0])&&/^(I\.)?1$/.test(String(a[0][1]).trim()))a=a[0].map((_,i)=>a.map(r=>r[i]));
     const C=cfgOf(E),n1=C.part1_num_questions,n2=C.part2_num_questions,n3=C.part3_num_questions,keys={},errs=[];
     a[0].forEach((h0,col)=>{let code=String(h0).trim();if(!col||!/^\d+$/.test(code))return;code=code.padStart(T.made.cols,'0');const K={part1:{},part2:{},part3:{}};
-      a.slice(1).forEach(row=>{const lb=String(row[0]).trim().toUpperCase().replace(/^CÂU\s*/,''),v=String(row[col]||'').trim().toUpperCase();if(!lb||!v)return;
+      const sub={};a.slice(1).forEach(row=>{const lb=String(row[0]).trim().toUpperCase().replace(/^CÂU\s*/,''),v=String(row[col]||'').trim().toUpperCase();if(!lb||!v)return;
+        const s=lb.match(/^II\s*[.\-]\s*(\d+)\s*[.\-]?\s*([ABCD])\)?$/);if(s){const n=+s[1];if(n<1||n>n2)return errs.push(`${code}: dòng ${lb} vượt số câu`);if(!/^([ĐDS]|\*)$/.test(v))return errs.push(`${code}: câu ${lb} giá trị "${v}" không hợp lệ`);(sub[n]=sub[n]||{})[s[2].toLowerCase()]=v;return}
         let m=lb.match(/^(III|II|I)\s*[.\-]\s*(\d+)$/),p,q;if(m){p=m[1].length;q=+m[2]}else if(/^\d+$/.test(lb)){q=+lb;p=q<=n1?1:q<=n1+n2?2:3;q-=p===1?0:p===2?n1:n1+n2}else return;
         if(q<1||q>[n1,n2,n3][p-1])return errs.push(`${code}: dòng ${lb} vượt số câu`);
         if(p===1&&/^([ABCD]{1,4}|\*)$/.test(v.replace(/[\s,;\/|]/g,'')))K.part1[q]=v==='*'?'*':[...new Set(v.replace(/[\s,;\/|]/g,''))].sort().join('');
@@ -1525,12 +1526,13 @@ function importBox(E,T){
         else if(p===2&&/^[ĐDS]{4}$/.test(v.replace(/[\s,;-]/g,''))){const x=v.replace(/[\s,;-]/g,'');K.part2[q]={};[...'abcd'].forEach((k,i)=>K.part2[q][k]=x[i]!=='S')}
         else if(p===3&&/^(\*|-?[\d.,]+(\|-?[\d.,]+)*)$/.test(v))K.part3[q]=v.replace(/\./g,',');
         else errs.push(`${code}: câu ${lb} giá trị "${v}" không hợp lệ`)});
+      for(const[q,o]of Object.entries(sub)){const vs=Object.values(o);if(vs.includes('*'))K.part2[q]='*';else if(vs.length===4){K.part2[q]={};for(const y of 'abcd')K.part2[q][y]=o[y]!=='S'}else errs.push(`${code}: câu II.${q} thiếu ý`)}
       if(Object.values(K).some(o=>Object.keys(o).length))keys[code]=K});
     const codes=Object.keys(keys);if(!codes.length)throw Error('Không thấy cột mã đề nào ở dòng đầu.');
     if(!await ask(`Nạp mã đề: ${codes.join(', ')}. Mã đã có sẽ bị ghi đè.`+(errs.length?`\n${errs.length} ô bị bỏ qua:\n`+errs.slice(0,6).join('\n'):''),{ok:'Nạp'}))return;
     Object.assign(E.keys,keys);await saveS();render()}catch(e){ask('Không đọc được file: '+e.message,{info:1})}}});
-  const sample=async()=>{await loadLib('XLSX',LU.XLSX);const C=cfgOf(E),a=[['Câu','101','102','103','104']];[C.part1_num_questions,C.part2_num_questions,C.part3_num_questions].forEach((n,p)=>{for(let q=1;q<=n;q++)a.push(['I'.repeat(p+1)+'.'+q,['A','ĐSĐS','1,5'][p],'','',''])});
-    await saveTemplate('mau-dap-an.xlsx','DapAn',a,[8,12,12,12,12],[['CÁCH ĐIỀN ĐÁP ÁN'],['Dòng đầu là mã đề. Sửa 101, 102… theo mã đề của bạn, thêm hoặc xoá cột tuỳ ý.'],['Cột 101 đang có đáp án ví dụ: hãy thay bằng đáp án thật hoặc xoá cả cột.'],['Phần I: A, B, C hoặc D. Nhiều đáp án đúng ghi liền, ví dụ AC. Dấu * là chấp nhận mọi đáp án.'],['Phần II: 4 chữ Đ hoặc S theo thứ tự ý a, b, c, d, ví dụ ĐSSĐ.'],['Phần III: số, ví dụ 1,5 hoặc -2. Nhiều đáp án chấp nhận ngăn bằng dấu |.'],['Giữ nguyên cột Câu. App chỉ đọc sheet đầu tiên.']])};
+  const sample=async()=>{await loadLib('XLSX',LU.XLSX);const C=cfgOf(E),a=[['Câu','101','102','103','104']];[C.part1_num_questions,C.part2_num_questions,C.part3_num_questions].forEach((n,p)=>{for(let q=1;q<=n;q++){const l='I'.repeat(p+1)+'.'+q;if(p===1)['a','b','c','d'].forEach((y,i)=>a.push([l+y,'ĐSĐS'[i],'','','']));else a.push([l,['A','','1,5'][p],'','',''])}});
+    await saveTemplate('mau-dap-an.xlsx','DapAn',a,[8,12,12,12,12],[['CÁCH ĐIỀN ĐÁP ÁN'],['Dòng đầu là mã đề. Sửa 101, 102… theo mã đề của bạn, thêm hoặc xoá cột tuỳ ý.'],['Cột 101 đang có đáp án ví dụ: hãy thay bằng đáp án thật hoặc xoá cả cột.'],['Phần I: A, B, C hoặc D. Nhiều đáp án đúng ghi liền, ví dụ AC. Dấu * là chấp nhận mọi đáp án.'],['Phần II: mỗi ý một dòng (II.1a, II.1b…), ghi Đ hoặc S. File cũ ghi 4 chữ liền vẫn đọc được.'],['Phần III: số, ví dụ 1,5 hoặc -2. Nhiều đáp án chấp nhận ngăn bằng dấu |.'],['Giữ nguyên cột Câu. App chỉ đọc sheet đầu tiên.']])};
   return h('div',{},cardGrid([['📥','Nhập từ Excel','Chọn file đáp án','#1f8a5b',()=>fi.click()],['📄','Tải mẫu','File Excel để điền','#1d6fe0',()=>sample().catch(e=>ask('Lỗi: '+e.message,{info:1}))]]),fi)}
 /** Mở rộng danh sách file: mỗi trang PDF scan thành một ảnh (render từng trang để đỡ tốn bộ nhớ). */
 async function* expand(files){
@@ -1996,9 +1998,8 @@ async function scanQR(E){await loadLib('jsQR',LU.jsqr);const dec=(c,w,h2)=>{cons
 async function qrFromImage(f,E){await loadLib('jsQR',LU.jsqr);const bm=await createImageBitmap(f),k=Math.min(1,1200/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
   const r=jsQR(c.getContext('2d').getImageData(0,0,c.width,c.height).data,c.width,c.height);if(!r||!r.data)return ask('Không tìm thấy mã QR trong ảnh.',{info:1});await keyApply(r.data,E)}
 async function keysExcel(E){await loadLib('XLSX',LU.XLSX);const C=E.cfg,codes=Object.keys(E.keys).sort(),a=[['Câu',...codes]];
-  const ds=o=>'abcd'.split('').every(x=>typeof o[x]==='boolean')?'abcd'.split('').map(x=>o[x]?'Đ':'S').join(''):'';
   for(let q=1;q<=C.n1;q++)a.push(['I.'+q,...codes.map(c=>E.keys[c].part1[q]||'')]);
-  for(let q=1;q<=C.n2;q++)a.push(['II.'+q,...codes.map(c=>E.keys[c].part2[q]==='*'?'*':ds(E.keys[c].part2[q]||{}))]);
+  for(let q=1;q<=C.n2;q++)for(const y of 'abcd')a.push(['II.'+q+y,...codes.map(c=>{const o=E.keys[c].part2[q];return o==='*'?'*':!o||typeof o[y]!=='boolean'?'':o[y]?'Đ':'S'})]);
   for(let q=1;q<=C.n3;q++)a.push(['III.'+q,...codes.map(c=>E.keys[c].part3[q]||'')]);
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),'DapAn');await saveFile('Đáp_án_'+E.name.replace(/[\\/:*?"<>|\s]+/g,'-')+'.xlsx',new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'})))}
 async function vExam(E){const T=TPL[E.tpl],C=E.cfg=Object.assign(dflt(E.tpl),E.cfg),mx=[T.phan1.num_questions,T.phan2.num_questions,T.phan3.num_questions];
@@ -2361,7 +2362,7 @@ async function fixDups(examId){const ov=overlay(),urls=[];
           h('button',{class:'b',onclick:async()=>{const v=await ask('Số báo danh đúng của bài này:',{input:r.sbd,mode:'numeric',ok:'Lưu'});if(!v||v===r.sbd)return;r.sbd=v;r.edited=true;r.mod=Date.now();await putBai(r);seenC=null;await show()}},'Sửa SBD bài này'))})),
       h('button',{class:'b',onclick:ov.close},'Đóng'))};
   await show()}
-const APPVER='v144';
+const APPVER='v145';
 async function checkUpdate(btn){const say=m=>ask(m,{info:1}),label=btn.textContent;
   if(!('serviceWorker' in navigator)||!location.protocol.startsWith('http'))return say('Bản này không lưu sẵn trên máy. Đóng rồi mở lại là có bản mới nhất.');
   if(!navigator.onLine)return say('Đang không có mạng. Hãy kết nối mạng rồi thử lại.');
