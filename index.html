@@ -1363,6 +1363,7 @@ return detectCore;
     });
     if (o.stats) { const ws = XLSX.utils.aoa_to_sheet((o.head ? [[o.title], [o.sub || ''], [o.info || ''], []] : []).concat(statRows(S, o.max))); ws['!cols'] = [{ wch: 38 }, { wch: 12 }, { wch: 12 }]; XLSX.utils.book_append_sheet(wb, ws, 'Thống kê'); }
     if (o.qa && o.qa.list.length) { const ws = XLSX.utils.aoa_to_sheet([['Phân tích câu hỏi'], [o.qa.note], [], ['Câu', 'Tỉ lệ đúng (%)']].concat(o.qa.list)); ws['!cols'] = [{ wch: 14 }, { wch: 18 }]; XLSX.utils.book_append_sheet(wb, ws, 'Phân tích câu'); }
+    for (const s of (o.qa && o.qa.codes) || []) { const ws = XLSX.utils.aoa_to_sheet([['Mã đề ' + s.made + ' · ' + s.n + ' bài'], [], ['Câu', 'Đáp án', 'Tỉ lệ đúng (%)', 'Chi tiết']].concat(s.items.map(x => [x.lb, x.key, x.pc, x.info]))); ws['!cols'] = [{ wch: 10 }, { wch: 22 }, { wch: 16 }, { wch: 52 }]; XLSX.utils.book_append_sheet(wb, ws, ('Mã ' + s.made).slice(0, 31)); }
     return XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
   }
   // ---- PDF (vẽ canvas rồi ghép vào jsPDF để có tiếng Việt)
@@ -1411,12 +1412,14 @@ return detectCore;
       table('Cần lưu ý', ['Nội dung', 'Số lượng'], [.75, .25], flags);
     }
     if (o.qa && o.qa.list.length) {
-      const L = o.qa.list, COL = 2, cw = (W - 30) / COL, title = 'Phân tích câu hỏi (tỉ lệ đúng, từ thấp đến cao)';
+      const sets = [[o.qa.list, 'Phân tích câu hỏi (tỉ lệ đúng, từ thấp đến cao)', o.qa.note]].concat((o.qa.codes || []).map(s => [s.list, 'Mã đề ' + s.made + ': tỉ lệ đúng từng câu', s.n + ' bài. Số câu theo thứ tự trên đề.']));
+      for (const [L, title, note] of sets) { const COL = 2, cw = (W - 30) / COL;
       let at = 0;
       while (at < L.length) {
-        np(title); txt(o.qa.note, ML, P.y, 19, { c: MUTE, w: W }); P.y += 36; const rows = Math.floor((PH - 100 - P.y) / 36), part = L.slice(at, at + rows * COL), per = Math.min(rows, Math.ceil(part.length / COL));
+        np(title); txt(note, ML, P.y, 19, { c: MUTE, w: W }); P.y += 36; const rows = Math.floor((PH - 100 - P.y) / 36), part = L.slice(at, at + rows * COL), per = Math.min(rows, Math.ceil(part.length / COL));
         part.forEach(([lb, pc], i) => { const x = ML + Math.floor(i / per) * (cw + 30), y = P.y + (i % per) * 36; txt('Câu ' + lb, x, y + 14, 20); P.g.fillStyle = '#e8ebf0'; P.g.fillRect(x + 130, y + 4, cw - 220, 20); P.g.fillStyle = pc < 50 ? '#b3263e' : BAR; P.g.fillRect(x + 130, y + 4, (cw - 220) * pc / 100, 20); txt(pc + '%' + (pc < 50 ? ' !' : ''), x + cw, y + 14, 20, { a: 'right', b: pc < 50 }) });
         P.y += per * 36; at += part.length;
+      }
       }
     }
     if (o.stats && P) { if (P.y + 190 > PH - 90) np('Thống kê (tiếp)'); txt('Ngày ...... tháng ...... năm ........', PW - ML - 190, P.y + 45, 21, { a: 'center' }); txt('Giáo viên chấm', PW - ML - 190, P.y + 80, 22, { a: 'center', b: true }) }
@@ -2357,7 +2360,7 @@ async function fixDups(examId){const ov=overlay(),urls=[];
           h('button',{class:'b',onclick:async()=>{const v=await ask('Số báo danh đúng của bài này:',{input:r.sbd,mode:'numeric',ok:'Lưu'});if(!v||v===r.sbd)return;r.sbd=v;r.edited=true;r.mod=Date.now();await putBai(r);seenC=null;await show()}},'Sửa SBD bài này'))})),
       h('button',{class:'b',onclick:ov.close},'Đóng'))};
   await show()}
-const APPVER='v139';
+const APPVER='v140';
 async function checkUpdate(btn){const say=m=>ask(m,{info:1}),label=btn.textContent;
   if(!('serviceWorker' in navigator)||!location.protocol.startsWith('http'))return say('Bản này không lưu sẵn trên máy. Đóng rồi mở lại là có bản mới nhất.');
   if(!navigator.onLine)return say('Đang không có mạng. Hãy kết nối mạng rồi thử lại.');
@@ -2528,7 +2531,26 @@ async function exportStats(fmt,Ex,S1,max,btn){const t=btn.textContent;btn.disabl
     let data;if(fmt==='xlsx'){await loadLib('XLSX',LU.XLSX);data=BAI.xlsx({groups:[]},S1,meta,XLSX)}else{await loadLib('jspdf',LU.jspdf);data=BAI.pdf({groups:[]},S1,meta,{jsPDF:window.jspdf.jsPDF,mk:(w,h2)=>{const c=document.createElement('canvas');c.width=w;c.height=h2;return c}})}
     await saveFile('thong-ke-'+safeName(Ex.name)+'.'+fmt,new Uint8Array(data))}catch(e){if(!e||e.code!=='declined')await ask('Không xuất được: '+(e&&e.message||e),{info:1})}
   btn.disabled=false;btn.textContent=t}
-function analysisBox(Ex,rows){
+let qaMade='';
+const analysisBox=(Ex,rows)=>h('div',{},analysisMain(Ex,rows),codeBox(Ex,rows));
+function codeStats(Ex,rows){const C=cfgOf(Ex),norm=v=>String(v||'').replace(/[_\s]/g,'').replace('.',','),pc=(c,n)=>n?Math.round(c/n*100):0;
+  return[...new Set(rows.map(r=>r.made))].filter(m=>Ex.keys[m]).sort().map(made=>{const K=Ex.keys[made],rs=rows.filter(r=>r.made===made),n=rs.length,items=[];
+    for(let q=1;q<=C.part1_num_questions;q++){const k=K.part1&&K.part1[q];if(!k)continue;const cnt={A:0,B:0,C:0,D:0};let ok=0;for(const r of rs){const a=String(r.res.part1_answers[q]||'');if(cnt[a]!==undefined)cnt[a]++;if(OMR.accepts1(k,r.res.part1_answers[q]))ok++}
+      items.push({lb:'I.'+q,pc:pc(ok,n),key:String(k),info:Object.entries(cnt).map(([c,v])=>`${c}: ${v}`).join(' · ')+` · khác: ${n-Object.values(cnt).reduce((a,b)=>a+b,0)}`})}
+    for(let q=1;q<=C.part2_num_questions;q++){const k=K.part2&&K.part2[q];if(!k)continue;const ks=k==='*'?[]:Object.keys(k).sort();if(k!=='*'&&!ks.length)continue;let sum=0;const ok=ks.map(s=>{const c=rs.filter(r=>(r.res.part2_answers[q]||{})[s]===k[s]).length;sum+=c;return[s,c]});
+      items.push({lb:'II.'+q,pc:ks.length?pc(sum,n*ks.length):100,key:ks.map(s=>s+(k[s]===true||k[s]==='Đ'||k[s]==='D'?':Đ':k[s]===false||k[s]==='S'?':S':':'+k[s])).join(' ')||'*',info:ok.map(([s,c])=>`ý ${s} đúng ${pc(c,n)}%`).join(' · ')})}
+    for(let q=1;q<=C.part3_num_questions;q++){const k=K.part3&&K.part3[q];if(!k)continue;const want=String(k).split('|').map(norm).join('|'),ok=rs.filter(r=>OMR.accepts3(want,norm(r.res.part3_answers[q]))).length;
+      items.push({lb:'III.'+q,pc:pc(ok,n),key:String(k),info:`đúng ${ok}/${n} bài`})}
+    return{made,n,items,list:items.map(x=>[x.lb,x.pc])}})}
+function codeBox(Ex,rows){const sets=codeStats(Ex,rows);if(lastQA)lastQA.codes=sets;if(!sets.length)return'';if(!sets.some(s=>s.made===qaMade))qaMade=sets[0].made;
+  const body=h('div',{}),chips=h('div',{style:'display:flex;flex-wrap:wrap;gap:8px;margin:8px 0'});
+  const draw=()=>{chips.replaceChildren(...sets.map(s=>h('button',{class:'b sm'+(s.made===qaMade?' p':''),style:'width:auto;margin:0',onclick:()=>{qaMade=s.made;draw()}},`Mã ${s.made} (${s.n})`)));
+    body.replaceChildren(...sets.find(s=>s.made===qaMade).items.map(x=>{const col=x.pc<50?'#b3263e':x.pc<75?'#d2700f':'#1f8a5b';return h('div',{style:'padding:8px 0;border-bottom:1px solid #8883'},
+      h('div',{style:'display:flex;justify-content:space-between;gap:8px'},h('b',{},'Câu '+x.lb),h('span',{class:'muted'},'Đáp án: '+x.key),h('b',{style:'color:'+col},x.pc+'%')),
+      h('div',{style:'height:8px;border-radius:4px;background:#8883;margin:4px 0'},h('div',{style:`height:8px;border-radius:4px;width:${x.pc}%;background:${col}`})),
+      h('div',{class:'muted'},x.info))}))};
+  draw();return h('div',{class:'box'},h('b',{},'Thống kê câu theo từng mã đề'),h('div',{class:'muted'},'Số câu theo đúng thứ tự trên đề của mã đó.'),chips,body)}
+function analysisMain(Ex,rows){
   const C=cfgOf(Ex),ns=[C.part1_num_questions,C.part2_num_questions,C.part3_num_questions],labels=[];ns.forEach((n,p)=>{for(let q=1;q<=n;q++)labels.push('I'.repeat(p+1)+'.'+q)});
   const norm=v=>String(v||'').replace(/[_\s]/g,'').replace('.',','),acc={};let used=0,skip=0;
   for(const r of rows){const K=Ex.keys[r.made],M=Ex.map&&Ex.map[r.made];if(!K||(Ex.map&&!M)){skip++;continue}used++;
